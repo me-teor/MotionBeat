@@ -12,6 +12,10 @@ add_library(motionbeat_algorithms STATIC
     src/gesture_classifier.cpp
     src/rhythm_judge.cpp
     src/motion_pipeline.cpp
+    src/csv_loader.cpp
+    src/annotation.cpp
+    src/replay_session.cpp
+    src/evaluator.cpp
     src/calibration.cpp
 )
 
@@ -87,4 +91,44 @@ target_link_libraries(motionbeat_pipeline_tests
 add_test(
     NAME motionbeat_pipeline_tests
     COMMAND motionbeat_pipeline_tests
+)
+
+add_executable(motionbeat_csv_loader_tests
+    tests/test_csv_loader.cpp
+)
+target_link_libraries(motionbeat_csv_loader_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_csv_loader_tests
+    COMMAND motionbeat_csv_loader_tests
+)
+
+add_executable(motionbeat_evaluator_tests
+    tests/test_evaluator.cpp
+)
+target_link_libraries(motionbeat_evaluator_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_evaluator_tests
+    COMMAND motionbeat_evaluator_tests
+)
+
+add_executable(motionbeat_replay_session_tests
+    tests/test_replay_session.cpp
+)
+target_link_libraries(motionbeat_replay_session_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_replay_session_tests
+    COMMAND motionbeat_replay_session_tests
+)
+
+add_executable(replay_tool
+    src/replay_tool.cpp
+)
+target_link_libraries(replay_tool
+    PRIVATE motionbeat_algorithms
 )
