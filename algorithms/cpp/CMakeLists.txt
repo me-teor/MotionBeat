@@ -65,3 +65,14 @@ add_test(
     NAME motionbeat_gesture_classifier_tests
     COMMAND motionbeat_gesture_classifier_tests
 )
+
+add_executable(motionbeat_rhythm_judge_tests
+    tests/test_rhythm_judge.cpp
+)
+target_link_libraries(motionbeat_rhythm_judge_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_rhythm_judge_tests
+    COMMAND motionbeat_rhythm_judge_tests
+)
