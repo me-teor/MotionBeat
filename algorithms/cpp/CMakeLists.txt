@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.16)
+project(MotionBeatAlgorithms LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_library(motionbeat_algorithms STATIC
+    src/preprocessing.cpp
+    src/segmentation.cpp
+    src/gesture_classifier.cpp
+    src/rhythm_judge.cpp
+    src/calibration.cpp
+)
+
+target_include_directories(motionbeat_algorithms
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+enable_testing()
+
+add_executable(motionbeat_algorithm_tests
+    tests/test_main.cpp
+)
+
+target_link_libraries(motionbeat_algorithm_tests
+    PRIVATE motionbeat_algorithms
+)
+
+add_test(
+    NAME motionbeat_algorithm_tests
+    COMMAND motionbeat_algorithm_tests
+)
