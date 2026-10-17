@@ -19,10 +19,9 @@ std::int32_t label_to_index(GestureLabel label) noexcept {
 
 namespace {
 
-struct CandidatePair {
-    std::size_t annotation_index;
-    std::size_t prediction_index;
-    std::int64_t distance;
+struct Edge {
+    std::size_t pred;
+    std::int64_t dist;
 };
 
 double safe_div(double num, double den) noexcept {
@@ -32,6 +31,31 @@ double safe_div(double num, double den) noexcept {
 double compute_f1(double precision, double recall) noexcept {
     const double sum = precision + recall;
     return sum > 0.0 ? 2.0 * precision * recall / sum : 0.0;
+}
+
+// Kuhn's algorithm for maximum bipartite matching. Edges in adj[a] must be
+// sorted by dist ascending so closer predictions are preferred. Returns true
+// if an augmenting path was found for annotation a.
+bool try_kuhn(
+    std::size_t a,
+    const std::vector<std::vector<Edge>>& adj,
+    std::vector<int>& match_ann,
+    std::vector<int>& match_pred,
+    std::vector<bool>& used
+) noexcept {
+    if (used[a]) return false;
+    used[a] = true;
+    for (const auto& e : adj[a]) {
+        const int p = static_cast<int>(e.pred);
+        if (match_pred[p] == -1 ||
+            try_kuhn(static_cast<std::size_t>(match_pred[p]), adj,
+                     match_ann, match_pred, used)) {
+            match_ann[a] = p;
+            match_pred[p] = static_cast<int>(a);
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace
@@ -59,15 +83,16 @@ EvaluationReport evaluate(
         }
     }
 
-    // Build candidate pairs by temporal proximity.
-    std::vector<CandidatePair> candidates;
-    candidates.reserve(n_ann * n_pred);
+    // Build adjacency list: for each annotation, candidate predictions
+    // sorted by temporal distance (ascending). Unknown predictions excluded.
+    std::vector<std::vector<Edge>> adj(n_ann);
     for (std::size_t a = 0; a < n_ann; ++a) {
         const std::int64_t ann_start = static_cast<std::int64_t>(
             annotations[a].start_timestamp_ms);
         const std::int64_t ann_end = static_cast<std::int64_t>(
             annotations[a].end_timestamp_ms);
         const std::int64_t tol = static_cast<std::int64_t>(config.tolerance_ms);
+        const std::int64_t ann_mid = (ann_start + ann_end) / 2;
 
         for (std::size_t p = 0; p < n_pred; ++p) {
             if (label_to_index(predictions[p].label) < 0) continue;
@@ -78,34 +103,41 @@ EvaluationReport evaluate(
             if (pt < ann_start - tol) continue;
             if (pt > ann_end + tol) continue;
 
-            const std::int64_t ann_mid = (ann_start + ann_end) / 2;
-            CandidatePair c{};
-            c.annotation_index = a;
-            c.prediction_index = p;
-            c.distance = pt - ann_mid;
-            if (c.distance < 0) c.distance = -c.distance;
-            candidates.push_back(c);
+            std::int64_t dist = pt - ann_mid;
+            if (dist < 0) dist = -dist;
+            adj[a].push_back({p, dist});
         }
+        std::sort(adj[a].begin(), adj[a].end(),
+            [](const Edge& e1, const Edge& e2) {
+                return e1.dist < e2.dist;
+            });
     }
 
-    // Greedy closest-first matching.
-    std::sort(candidates.begin(), candidates.end(),
-        [](const CandidatePair& a, const CandidatePair& b) {
-            return a.distance < b.distance;
-        });
+    // Maximum bipartite matching via Kuhn's algorithm (augmenting paths).
+    // Guarantees maximum cardinality, unlike the previous greedy approach
+    // which could produce fewer matches than optimal when a closer wrong
+    // pair blocked two correct pairs.
+    std::vector<int> match_pred(n_pred, -1);
+    std::vector<int> match_ann_int(n_ann, -1);
 
-    for (const auto& c : candidates) {
-        if (ann_matched[c.annotation_index]) continue;
-        if (pred_matched[c.prediction_index]) continue;
-        ann_matched[c.annotation_index] = true;
-        pred_matched[c.prediction_index] = true;
+    for (std::size_t a = 0; a < n_ann; ++a) {
+        std::vector<bool> used(n_ann, false);
+        try_kuhn(a, adj, match_ann_int, match_pred, used);
+    }
 
-        const auto& ann = annotations[c.annotation_index];
-        const auto& pred = predictions[c.prediction_index];
+    // Extract matched pairs and build confusion matrix.
+    for (std::size_t a = 0; a < n_ann; ++a) {
+        if (match_ann_int[a] < 0) continue;
+        const std::size_t p = static_cast<std::size_t>(match_ann_int[a]);
+        ann_matched[a] = true;
+        pred_matched[p] = true;
+
+        const auto& ann = annotations[a];
+        const auto& pred = predictions[p];
 
         MatchedPair mp{};
-        mp.annotation_index = c.annotation_index;
-        mp.prediction_index = c.prediction_index;
+        mp.annotation_index = a;
+        mp.prediction_index = p;
         mp.start_error_ms = static_cast<std::int64_t>(
             pred.start_timestamp_ms) -
             static_cast<std::int64_t>(ann.start_timestamp_ms);
@@ -117,7 +149,6 @@ EvaluationReport evaluate(
         r.matches.push_back(mp);
         ++r.matched;
 
-        // Confusion matrix (only for known labels on both sides).
         const std::int32_t ti = label_to_index(ann.label);
         const std::int32_t pi = label_to_index(pred.label);
         if (ti >= 0 && pi >= 0) {

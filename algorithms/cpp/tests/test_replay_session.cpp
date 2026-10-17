@@ -245,6 +245,40 @@ void test_multi_instance() {
     expect(b.total_events() >= 1, "iso: b has events");
 }
 
+// 8. finish() sets flushed flag on drained events.
+void test_finish_sets_flushed() {
+    GestureReplaySession session(make_config());
+    auto gesture = make_up_gesture();
+    gesture.resize(8);
+    for (const auto& s : gesture) {
+        ReplayEvent ev{};
+        session.process_sample(s, ev);
+    }
+    std::vector<ReplayEvent> pending;
+    session.finish(pending);
+    expect(!pending.empty(), "flushed: events produced");
+    for (const auto& ev : pending) {
+        expect(ev.flushed, "flushed: flag is true");
+    }
+}
+
+// 9. Normal (non-flushed) events have flushed=false.
+void test_normal_events_not_flushed() {
+    GestureReplaySession session(make_config());
+    std::vector<ReplayEvent> events;
+    for (const auto& s : make_up_gesture()) {
+        ReplayEvent ev{};
+        const auto st = session.process_sample(s, ev);
+        if (st == ReplaySampleStatus::EventEmitted ||
+            st == ReplaySampleStatus::NoGesture) {
+            events.push_back(ev);
+        }
+    }
+    for (const auto& ev : events) {
+        expect(!ev.flushed, "notflushed: flag is false for normal events");
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -255,6 +289,8 @@ int main() {
     test_ambiguous_no_gesture();
     test_finish_drains();
     test_multi_instance();
+    test_finish_sets_flushed();
+    test_normal_events_not_flushed();
 
     std::cout << checks - failures << "/" << checks
               << " replay_session checks passed\n";

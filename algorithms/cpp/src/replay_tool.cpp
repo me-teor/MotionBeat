@@ -18,6 +18,7 @@ struct CliArgs {
     std::string input_path;
     std::string annotations_path;
     std::string output_dir = "./output";
+    std::string data_source = "synthetic";
     std::uint64_t tolerance_ms = 500;
     bool help = false;
     bool error = false;
@@ -31,6 +32,7 @@ void print_usage() {
         "  --annotations <path>  Annotation CSV file (optional)\n"
         "  --output <dir>        Output directory (default: ./output)\n"
         "  --tolerance <ms>      Matching tolerance in ms (default: 500)\n"
+        "  --data-source <name>  Data source label (default: synthetic)\n"
         "  --help                Show this message\n";
 }
 
@@ -52,6 +54,8 @@ CliArgs parse_args(int argc, char** argv) {
             } catch (...) {
                 args.error = true;
             }
+        } else if (arg == "--data-source" && i + 1 < argc) {
+            args.data_source = argv[++i];
         } else {
             args.error = true;
         }
@@ -97,7 +101,7 @@ void write_events_csv(
 ) {
     std::ofstream f(path);
     f << "event_id,label,start_ms,end_ms,peak_ms,confidence,"
-      << "classify_status,rejection_reason\n";
+      << "classify_status,rejection_reason,flushed\n";
     for (const auto& ev : events) {
         const char* status = "Accepted";
         switch (ev.classify_status) {
@@ -115,7 +119,8 @@ void write_events_csv(
           << ev.gesture.timestamp_ms << ','
           << ev.gesture.confidence << ','
           << status << ','
-          << ev.rejection_reason << '\n';
+          << ev.rejection_reason << ','
+          << (ev.flushed ? "true" : "false") << '\n';
     }
 }
 
@@ -216,18 +221,32 @@ int main(int argc, char** argv) {
         std::ofstream json_f(args.output_dir + "/metrics.json");
         json_f << format_json(report);
 
+        std::uint32_t flushed_count = 0;
+        for (const auto& ev : all_events) {
+            if (ev.flushed) ++flushed_count;
+        }
+
         std::ofstream txt_f(args.output_dir + "/report.txt");
+        txt_f << "Data source: " << args.data_source << '\n';
+        txt_f << "Flushed events: " << flushed_count << '\n';
         txt_f << format_report(report);
 
+        std::cerr << "\nData source: " << args.data_source << '\n';
+        std::cerr << "Flushed events: " << flushed_count << '\n';
         std::cerr << '\n' << format_report(report);
     } else {
         std::ofstream txt_f(args.output_dir + "/report.txt");
         txt_f << "=== MotionBeat Replay Report ===\n\n";
+        txt_f << "Data source: " << args.data_source << '\n';
         txt_f << "Input: " << args.input_path << '\n';
         txt_f << "Samples: " << csv.valid_samples << '\n';
         txt_f << "Segments: " << all_events.size() << '\n';
         txt_f << "\nNo annotations provided; skipping evaluation.\n";
-        txt_f << "\nNOTE: Real device evaluation not performed.\n";
+        if (args.data_source == "synthetic") {
+            txt_f << "\nNOTE: Synthetic data; real device evaluation not performed.\n";
+        } else {
+            txt_f << "\nNOTE: Real device data; evaluation results are preliminary.\n";
+        }
     }
 
     std::cerr << "Output written to: " << args.output_dir << '\n';

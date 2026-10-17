@@ -190,6 +190,48 @@ void test_out_of_tolerance() {
     expect(r.false_triggers == 1, "oot: prediction is false trigger");
 }
 
+// 11. Maximum cardinality matching (regression for greedy bug).
+// Greedy would match A2-P1 (distance 1) first, blocking A1 entirely.
+// Kuhn's algorithm finds the maximum: A1-P1 and A2-P2 (2 matches).
+void test_maximum_cardinality_matching() {
+    std::vector<Annotation> anns = {
+        mk_ann(GestureLabel::Up, 1000, 1000),
+        mk_ann(GestureLabel::Down, 1002, 1002)
+    };
+    std::vector<PredictedGesture> preds = {
+        mk_pred(GestureLabel::Up, 1000, 1000, 1003),
+        mk_pred(GestureLabel::Down, 1002, 1002, 1005)
+    };
+    MatchConfig mc{};
+    mc.tolerance_ms = 4;
+    const auto r = evaluate(anns, preds, mc, 2000);
+    expect(r.matched == 2, "maxcard: 2 matches (not 1)");
+    expect(r.missed == 0, "maxcard: 0 missed");
+    expect(r.false_triggers == 0, "maxcard: 0 false triggers");
+    expect(r.confusion_matrix[0][0] == 1, "maxcard: Up-Up correct");
+    expect(r.confusion_matrix[1][1] == 1, "maxcard: Down-Down correct");
+}
+
+// 12. Three-way matching: greedy could fail, Kuhn's must find all 3.
+void test_three_way_matching() {
+    std::vector<Annotation> anns = {
+        mk_ann(GestureLabel::Up, 1000, 1000),
+        mk_ann(GestureLabel::Down, 1004, 1004),
+        mk_ann(GestureLabel::Left, 1008, 1008)
+    };
+    std::vector<PredictedGesture> preds = {
+        mk_pred(GestureLabel::Up, 1000, 1000, 1003),
+        mk_pred(GestureLabel::Down, 1004, 1004, 1005),
+        mk_pred(GestureLabel::Left, 1008, 1008, 1009)
+    };
+    MatchConfig mc{};
+    mc.tolerance_ms = 5;
+    const auto r = evaluate(anns, preds, mc, 2000);
+    expect(r.matched == 3, "threeway: 3 matches");
+    expect(r.missed == 0, "threeway: 0 missed");
+    expect(r.false_triggers == 0, "threeway: 0 false triggers");
+}
+
 }  // namespace
 
 int main() {
@@ -203,6 +245,8 @@ int main() {
     test_false_trigger_rate();
     test_unknown_predictions();
     test_out_of_tolerance();
+    test_maximum_cardinality_matching();
+    test_three_way_matching();
 
     std::cout << checks - failures << "/" << checks
               << " evaluator checks passed\n";

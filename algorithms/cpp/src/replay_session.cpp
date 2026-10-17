@@ -141,6 +141,7 @@ void GestureReplaySession::finish(
         const ReplaySampleStatus st = process_sample(quiet, ev);
         if (st == ReplaySampleStatus::EventEmitted ||
             st == ReplaySampleStatus::NoGesture) {
+            ev.flushed = true;
             pending.push_back(ev);
         }
     }

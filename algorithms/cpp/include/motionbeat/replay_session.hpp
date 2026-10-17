@@ -24,6 +24,7 @@ struct ReplayEvent {
     GestureEvent gesture;
     ClassifyStatus classify_status = ClassifyStatus::Accepted;
     std::string rejection_reason;
+    bool flushed = false;
 };
 
 enum class ReplaySampleStatus {

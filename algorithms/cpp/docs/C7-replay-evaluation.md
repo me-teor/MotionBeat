@@ -173,14 +173,65 @@ A separate JSON manifest can record experiment metadata:
 6. **finish() uses synthetic quiet samples**: Draining in-flight segments
    feeds gyro=0/accel=gravity samples. If the real recording ends mid-motion,
    the segment may be finalized differently than with real trailing data.
+   Events produced by `finish()` are flagged with `flushed=true` in
+   `ReplayEvent` and `events.csv`. Timing errors for flushed events may be
+   unreliable because `end_timestamp_ms` is based on synthetic samples.
+
+## C7.1 Reliability Audit
+
+### Audit Findings
+
+| # | Check | Result | Fix |
+|---|-------|--------|-----|
+| 1 | UNKNOWN/missed in Recall | Correct | None needed |
+| 2 | False positive counting | Correct | None needed |
+| 3 | Greedy matching cardinality | **BUG** | Replaced with Kuhn's algorithm |
+| 4 | finish() marks incomplete as Normal | **BUG** | Added `flushed` flag to ReplayEvent |
+| 5 | Duplicate/interrupt/abnormal end | Partial | Fixed via Issue 4 |
+| 6 | P/R/F1/confusion matrix consistency | Correct | None needed |
+| 7 | Distinguish real vs synthetic | **Missing** | Added `--data-source` CLI flag |
+
+### Issue 3: Greedy Matching Suboptimal Cardinality
+
+**Counter-example**: Two annotations (Up at t=1000, Down at t=1002) and two
+predictions (Up at t=1003, Down at t=1005) with tolerance=4. Greedy matches
+the closest pair (A2-P1, distance=1) first, blocking A1 entirely → 1 match.
+Optimal: A1-P1 + A2-P2 → 2 matches.
+
+**Fix**: Replaced greedy closest-first with Kuhn's augmenting path algorithm
+for maximum bipartite matching. Edges sorted by distance ensure closer
+predictions are preferred when multiple maximum matchings exist.
+
+### Issue 4: finish() Masks Incomplete Actions
+
+**Problem**: `finish()` feeds synthetic quiet samples (gyro=0, accel=gravity)
+to flush in-flight segments. The segmenter emits these with `Normal`
+termination, making incomplete actions appear as valid gestures.
+
+**Fix**: `ReplayEvent` now has a `bool flushed` field. Events produced by
+`finish()` set `flushed=true`. The `events.csv` output includes a `flushed`
+column. The report shows the count of flushed events. Consumers can
+optionally exclude flushed events from timing error statistics or flag them
+as lower confidence.
+
+### Issue 7: Data Source Identification
+
+**Problem**: Reports did not distinguish synthetic vs real device data.
+
+**Fix**: Added `--data-source <name>` CLI flag (default: `synthetic`). The
+value appears in `report.txt` and stderr output. When `data-source=synthetic`,
+the report explicitly notes "Synthetic data; real device evaluation not
+performed."
 
 ## Test Coverage
 
 - `test_csv_loader.cpp`: 10 tests (valid parse, missing columns, NaN, inf,
   empty field, duplicate sequence, time regression, file not found, partial
   valid, no header)
-- `test_evaluator.cpp`: 10 tests (perfect match, no predictions, no
+- `test_evaluator.cpp`: 12 tests (perfect match, no predictions, no
   annotations, wrong direction, multi-direction, one-to-one, timing errors,
-  false trigger rate, unknown predictions, out-of-tolerance)
-- `test_replay_session.cpp`: 7 tests (Up gesture, quiet, deterministic,
-  reset, ambiguous, finish drains, multi-instance)
+  false trigger rate, unknown predictions, out-of-tolerance, **maximum
+  cardinality matching**, **three-way matching**)
+- `test_replay_session.cpp`: 9 tests (Up gesture, quiet, deterministic,
+  reset, ambiguous, finish drains, multi-instance, **finish sets flushed**,
+  **normal events not flushed**)
