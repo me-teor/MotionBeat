@@ -20,6 +20,7 @@ struct ReplaySessionConfig {
 };
 
 struct ReplayEvent {
+    std::uint64_t segment_id = 0;
     MotionSegment segment;
     GestureEvent gesture;
     ClassifyStatus classify_status = ClassifyStatus::Accepted;
@@ -69,6 +70,7 @@ private:
     GestureLabel last_gesture_label_ = GestureLabel::Unknown;
     std::uint32_t total_samples_ = 0;
     std::uint32_t total_events_ = 0;
+    std::uint64_t next_segment_id_ = 1;
     std::uint32_t device_id_ = 0;
     std::uint32_t last_sequence_ = 0;
     std::uint64_t last_timestamp_ms_ = 0;

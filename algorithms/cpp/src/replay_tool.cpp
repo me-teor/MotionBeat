@@ -100,7 +100,7 @@ void write_events_csv(
     const std::vector<ReplayEvent>& events
 ) {
     std::ofstream f(path);
-    f << "event_id,label,start_ms,end_ms,peak_ms,confidence,"
+    f << "segment_id,event_id,label,start_ms,end_ms,peak_ms,confidence,"
       << "classify_status,rejection_reason,flushed\n";
     for (const auto& ev : events) {
         const char* status = "Accepted";
@@ -112,7 +112,8 @@ void write_events_csv(
             case ClassifyStatus::RejectedInvalidFeature: status = "RejectedInvalidFeature"; break;
             case ClassifyStatus::InvalidConfiguration: status = "InvalidConfiguration"; break;
         }
-        f << ev.gesture.event_id << ','
+        f << ev.segment_id << ','
+          << ev.gesture.event_id << ','
           << label_to_string(ev.gesture.label) << ','
           << ev.gesture.start_timestamp_ms << ','
           << ev.gesture.end_timestamp_ms << ','

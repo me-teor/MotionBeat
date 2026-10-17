@@ -36,6 +36,7 @@ void GestureReplaySession::reset() noexcept {
     last_gesture_label_ = GestureLabel::Unknown;
     total_samples_ = 0;
     total_events_ = 0;
+    next_segment_id_ = 1;
     device_id_ = 0;
     last_sequence_ = 0;
     last_timestamp_ms_ = 0;
@@ -92,18 +93,22 @@ ReplaySampleStatus GestureReplaySession::process_sample(
             output.gesture = gesture;
             output.classify_status = cls_st;
             output.rejection_reason = classify_reason(cls_st);
+            output.segment_id = next_segment_id_++;
 
             if (cls_st == ClassifyStatus::Accepted &&
                 gesture.label != GestureLabel::Unknown) {
                 ++total_events_;
                 result = ReplaySampleStatus::EventEmitted;
             } else {
+                output.gesture.event_id = 0;
                 result = ReplaySampleStatus::NoGesture;
             }
         } else {
             output.segment = segment;
             output.classify_status = ClassifyStatus::RejectedAbnormal;
             output.rejection_reason = "abnormal_termination";
+            output.segment_id = next_segment_id_++;
+            output.gesture.event_id = 0;
             result = ReplaySampleStatus::NoGesture;
         }
         extractor_.reset();
