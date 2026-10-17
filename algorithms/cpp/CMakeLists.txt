@@ -8,6 +8,7 @@ add_library(motionbeat_algorithms STATIC
     src/preprocessing.cpp
     src/imu_stream.cpp
     src/segmentation.cpp
+    src/motion_features.cpp
     src/gesture_classifier.cpp
     src/rhythm_judge.cpp
     src/calibration.cpp
@@ -52,4 +53,15 @@ target_link_libraries(motionbeat_segmentation_tests
 add_test(
     NAME motionbeat_segmentation_tests
     COMMAND motionbeat_segmentation_tests
+)
+
+add_executable(motionbeat_gesture_classifier_tests
+    tests/test_gesture_classifier.cpp
+)
+target_link_libraries(motionbeat_gesture_classifier_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_gesture_classifier_tests
+    COMMAND motionbeat_gesture_classifier_tests
 )
