@@ -7,6 +7,9 @@
 用法:
     python annotate.py --imu <imu.csv> --cues <cue_windows.csv> [options]
 
+    交互式工具，需要 GUI matplotlib 后端 (TkAgg/Qt5Agg)。
+    不要使用 Agg 后端 (MPLBACKEND=Agg)，否则键盘事件无法工作。
+
 交互键:
     u / d / l / r    确认为 Up / Down / Left / Right
     n                放弃标注 (标记为 rejected)
@@ -15,16 +18,39 @@
     , / .            结束时间 -20ms / +20ms
     Space / b        下一条 / 上一条
     s                保存
-    q                退出
+    q                退出 (不自动保存，请先按 s)
 """
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import matplotlib
+
+GUI_BACKENDS = ["TkAgg", "Qt5Agg", "QtAgg", "WXAgg"]
+
+def _select_gui_backend():
+    env = os.environ.get("MPLBACKEND", "")
+    if env:
+        if env.lower() == "agg":
+            print("错误: Agg 是非交互后端，无法用于交互式标注。", flush=True)
+            print("请设置 MPLBACKEND 为 GUI 后端 (如 TkAgg) 或不设置。", flush=True)
+            sys.exit(1)
+        return env
+    for b in GUI_BACKENDS:
+        try:
+            matplotlib.use(b, force=True)
+            return b
+        except Exception:
+            continue
+    print("错误: 找不到可用的 GUI matplotlib 后端。", flush=True)
+    print("请安装 tkinter (pip install tk) 或 PyQt5。", flush=True)
+    sys.exit(1)
+
+_selected_backend = _select_gui_backend()
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -99,7 +125,7 @@ def create_template(cues, recording_id, annotator="human"):
             "annotator": annotator,
             "confidence": 0.0,
             "review_status": "unconfirmed",
-            "notes": "",
+            "notes": "template from cue window, NOT auto-confirmed",
         })
     return pd.DataFrame(rows, columns=RICH_COLUMNS)
 
@@ -387,7 +413,7 @@ def main():
     parser.add_argument("--segments", default=None, help="segments.csv")
     parser.add_argument("--events", default=None, help="events.csv")
     parser.add_argument("--rich", default=None, help="已有 rich 标注文件")
-    parser.add_argument("--annotator", default="human",
+    parser.add_argument("--annotator", default="pending",
                         help="标注者标识")
     parser.add_argument("--output-dir", default=None,
                         help="输出目录 (默认: annotations/<recording_id>)")

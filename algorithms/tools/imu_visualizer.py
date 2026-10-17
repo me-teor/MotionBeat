@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""MotionBeat IMU Visualizer (C7.4 Task A)"""
+"""MotionBeat IMU Visualizer (C7.4 Task A)
+
+静态可视化工具，使用 Agg 后端保存图片。
+如需交互模式 (不传 --output)，请设置 MPLBACKEND 为 GUI 后端。
+
+用法:
+    python imu_visualizer.py --imu <imu.csv> [--cues <cues.csv>] [options]
+"""
 
 import os
 os.environ["MPLBACKEND"] = "Agg"
