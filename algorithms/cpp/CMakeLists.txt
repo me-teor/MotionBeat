@@ -42,3 +42,14 @@ add_test(
     NAME motionbeat_imu_stream_tests
     COMMAND motionbeat_imu_stream_tests
 )
+
+add_executable(motionbeat_segmentation_tests
+    tests/test_segmentation.cpp
+)
+target_link_libraries(motionbeat_segmentation_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_segmentation_tests
+    COMMAND motionbeat_segmentation_tests
+)
