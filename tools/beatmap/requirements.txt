@@ -1,0 +1,4 @@
+﻿# Beatmap generation dependencies
+# 实际版本在完成预研后锁定
+librosa
+numpy

@@ -1,0 +1,33 @@
+﻿# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Unity
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# Local SDK and firmware build artifacts
+SiFli-SDK/
+*.elf
+*.map
+*.bin
+*.hex
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
