@@ -11,6 +11,7 @@ add_library(motionbeat_algorithms STATIC
     src/motion_features.cpp
     src/gesture_classifier.cpp
     src/rhythm_judge.cpp
+    src/motion_pipeline.cpp
     src/calibration.cpp
 )
 
@@ -75,4 +76,15 @@ target_link_libraries(motionbeat_rhythm_judge_tests
 add_test(
     NAME motionbeat_rhythm_judge_tests
     COMMAND motionbeat_rhythm_judge_tests
+)
+
+add_executable(motionbeat_pipeline_tests
+    tests/test_motion_pipeline.cpp
+)
+target_link_libraries(motionbeat_pipeline_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_pipeline_tests
+    COMMAND motionbeat_pipeline_tests
 )
