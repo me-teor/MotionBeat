@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(motionbeat_algorithms STATIC
     src/preprocessing.cpp
+    src/imu_stream.cpp
     src/segmentation.cpp
     src/gesture_classifier.cpp
     src/rhythm_judge.cpp
@@ -29,4 +30,15 @@ target_link_libraries(motionbeat_algorithm_tests
 add_test(
     NAME motionbeat_algorithm_tests
     COMMAND motionbeat_algorithm_tests
+)
+
+add_executable(motionbeat_imu_stream_tests
+    tests/test_imu_stream.cpp
+)
+target_link_libraries(motionbeat_imu_stream_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_imu_stream_tests
+    COMMAND motionbeat_imu_stream_tests
 )
