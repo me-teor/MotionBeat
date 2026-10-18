@@ -121,7 +121,10 @@ MotionFeatures make_ambiguous_features(
 }
 
 ClassifierConfig make_config() {
-    return ClassifierConfig{};
+    ClassifierConfig c{};
+    c.coords.horizontal_sign = 1.0f;
+    c.coords.vertical_sign = 1.0f;
+    return c;
 }
 
 // =====================================================================

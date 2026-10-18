@@ -62,12 +62,15 @@ def export_replay_annotations(rich_path: str, output_path: str) -> int:
 def run_replay_tool(
     tool: str, imu: str, annotations: str, output_dir: str,
     data_source: str, tolerance: int,
+    coordinate_config: str | None = None,
 ) -> subprocess.CompletedProcess:
     cmd = [
         tool, "--input", imu, "--annotations", annotations,
         "--output", output_dir, "--data-source", data_source,
         "--tolerance", str(tolerance),
     ]
+    if coordinate_config:
+        cmd += ["--coordinate-config", coordinate_config]
     print(f"运行 replay_tool: {' '.join(cmd)}")
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
@@ -82,6 +85,7 @@ def save_experiment_provenance(
     imu_path: str, ann_path: str, export_path: str,
     output_dir: str, tolerance: int, tool_path: str,
     validation_passed: bool, manifest_passed: bool | None,
+    coordinate_config: str | None = None,
 ):
     import subprocess
     from datetime import datetime, timezone
@@ -109,11 +113,29 @@ def save_experiment_provenance(
         "config": {
             "tolerance_ms": tolerance,
             "replay_tool": str(Path(tool_path).resolve()),
-            "replay_tool_sha256": sha256_file(tool_path),
+            "replay_tool_sha256": sha256_file(tool_path) if tool_path and Path(tool_path).exists() else "",
         },
         "validation_passed": validation_passed,
         "manifest_validation_passed": manifest_passed,
     }
+
+    if coordinate_config:
+        provenance["config"]["coordinate_config_file"] = str(
+            Path(coordinate_config).resolve())
+        provenance["config"]["coordinate_config_sha256"] = sha256_file(
+            coordinate_config)
+
+    replay_prov_path = Path(output_dir) / "provenance.json"
+    if replay_prov_path.exists():
+        with open(replay_prov_path, "r", encoding="utf-8") as f:
+            replay_prov = json.load(f)
+        provenance["replay_provenance"] = replay_prov
+        if coordinate_config and "coordinate_config_sha256" in provenance["config"]:
+            replay_sha = replay_prov.get("coordinate_config_sha256", "")
+            if replay_sha and replay_sha != provenance["config"]["coordinate_config_sha256"]:
+                print(f"警告: replay_tool 配置 SHA-256 与请求不一致!")
+                print(f"  请求: {provenance['config']['coordinate_config_sha256']}")
+                print(f"  实际: {replay_sha}")
 
     metrics_path = Path(output_dir) / "metrics.json"
     if metrics_path.exists():
@@ -221,6 +243,7 @@ def main():
             args.imu, args.annotations, str(export_path),
             str(out_dir), args.tolerance, args.tool or "",
             validation_passed=True, manifest_validation_passed=manifest_passed,
+            coordinate_config=args.config,
         )
         return
 
@@ -233,10 +256,27 @@ def main():
         sys.exit(1)
     print(f"replay_tool: {tool}")
 
+    if args.config:
+        print(f"CoordinateConfig: {args.config}")
+        try:
+            sys.path.insert(0, str(Path(__file__).parent))
+            from coordinate_config import load_coordinate_config
+            cc, cc_findings = load_coordinate_config(args.config)
+            cc_errors = [f for f in cc_findings if f.severity == "ERROR"]
+            if cc_errors:
+                print("错误: CoordinateConfig 校验失败:")
+                for f in cc_findings:
+                    print(f"  [{f.severity}] {f.check}: {f.message}")
+                sys.exit(1)
+            print(f"  h_sign={cc.horizontal_sign} v_sign={cc.vertical_sign}")
+        except ImportError:
+            print("警告: coordinate_config.py 不可用，跳过 Python 侧校验")
+
     replay_dir = out_dir / "replay_output"
     result = run_replay_tool(
         tool, args.imu, str(export_path), str(replay_dir),
         args.data_source, args.tolerance,
+        coordinate_config=args.config,
     )
     if result.returncode != 0:
         sys.exit(1)
@@ -248,6 +288,7 @@ def main():
         args.imu, args.annotations, str(export_path),
         str(replay_dir), args.tolerance, tool,
         validation_passed=True, manifest_validation_passed=manifest_passed,
+        coordinate_config=args.config,
     )
 
     print("\n" + "=" * 60)

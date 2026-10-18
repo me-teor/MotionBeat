@@ -17,6 +17,7 @@ add_library(motionbeat_algorithms STATIC
     src/replay_session.cpp
     src/evaluator.cpp
     src/calibration.cpp
+    src/coordinate_config_loader.cpp
 )
 
 target_include_directories(motionbeat_algorithms
@@ -131,4 +132,15 @@ add_executable(replay_tool
 )
 target_link_libraries(replay_tool
     PRIVATE motionbeat_algorithms
+)
+
+add_executable(motionbeat_coordinate_config_tests
+    tests/test_coordinate_config_loader.cpp
+)
+target_link_libraries(motionbeat_coordinate_config_tests
+    PRIVATE motionbeat_algorithms
+)
+add_test(
+    NAME motionbeat_coordinate_config_tests
+    COMMAND motionbeat_coordinate_config_tests
 )

@@ -21,9 +21,14 @@ void expect(bool value, const char* explanation) {
 
 ReplaySessionConfig make_config() {
     ReplaySessionConfig c{};
+    // 保留原有测试的 IMU 数据流参数
     c.stream.accel_tau_ms = 1.0f;
     c.stream.gyro_tau_ms = 1.0f;
     c.stream.max_gap_ms = 100;
+
+    // 显式指定测试使用的方向映射
+    c.classifier.coords.horizontal_sign = 1.0f;
+    c.classifier.coords.vertical_sign = 1.0f;
     return c;
 }
 
