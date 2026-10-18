@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "recording_id": "imu_20261018_100000",
+  "session_id": "sess_001",
+  "device_id": 1,
+  "participant_id": "p01",
+  "wearing_pose": "wrist_left",
+  "sample_rate_hz": 100.0,
+  "accel_unit": "g",
+  "gyro_unit": "dps",
+  "timestamp_domain": "sensor_local",
+  "synchronization_method": "cue_aligned",
+  "synchronization_error_ms": 10.0,
+  "coordinate_config": {
+    "horizontal_axis": 0,
+    "vertical_axis": 1,
+    "horizontal_sign": -1.0,
+    "vertical_sign": -1.0,
+    "wearing_pose": "wrist_left",
+    "calibration_session_id": "cal_20261018_001",
+    "calibration_source": "real_hw"
+  },
+  "firmware_version": "1.2.3",
+  "collection_software_version": "0.1.0",
+  "raw_imu_file": "data/raw/imu_20261018_100000.csv",
+  "ground_truth_file": "data/gt/annotations_target.csv",
+  "recording_start_ms": 0,
+  "recording_end_ms": 60000,
+  "data_provenance": {
+    "source": "real_collection",
+    "operator": "d_group"
+  }
+}
