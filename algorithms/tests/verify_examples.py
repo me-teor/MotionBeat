@@ -3,9 +3,9 @@ sys.path.insert(0, 'algorithms/tools')
 from coordinate_config import load_coordinate_config
 from recording_session import load_session
 
-c, cf = load_coordinate_config('algorithms/data/config/coord_real_hw_example.json')
+c, cf = load_coordinate_config('algorithms/data/config/coord_minus1_unverified_example.json')
 ce = [f for f in cf if f.severity == 'ERROR']
-print(f'coord_real_hw_example: {len(ce)} errors, sha256={c.config_sha256[:16]}...')
+print(f'coord_minus1_unverified_example: {len(ce)} errors, sha256={c.config_sha256[:16]}...')
 
 c2, cf2 = load_coordinate_config('algorithms/data/config/coord_plus1_reference.json')
 ce2 = [f for f in cf2 if f.severity == 'ERROR']

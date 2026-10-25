@@ -11,7 +11,7 @@ os.chdir(r"D:\VC\MotionBeat")
 TOOL = r"algorithms\cpp\build_c746s\Debug\replay_tool.exe"
 IMU = r"algorithms\data\processed\real_20261017\numeric_id_test\imu_20261017_201243.csv"
 CONFIG_PLUS1 = r"algorithms\data\config\coord_plus1_reference.json"
-CONFIG_MINUS1 = r"algorithms\data\config\coord_real_hw_example.json"
+CONFIG_MINUS1 = r"algorithms\data\config\coord_minus1_unverified_example.json"
 OUT_PLUS1 = r"algorithms\data\results\c746s_plus1"
 OUT_MINUS1 = r"algorithms\data\results\c746s_minus1"
 
