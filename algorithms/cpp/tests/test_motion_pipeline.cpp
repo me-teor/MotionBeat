@@ -25,7 +25,9 @@ PipelineConfig make_config() {
     c.stream.accel_tau_ms = 1.0f;
     c.stream.gyro_tau_ms = 1.0f;
     c.stream.max_gap_ms = 100;
-    // segmentation / classifier / judge keep their defaults.
+    // Explicit +1 signs: tests must not depend on header defaults.
+    c.classifier.coords.horizontal_sign = 1.0f;
+    c.classifier.coords.vertical_sign = 1.0f;
     return c;
 }
 

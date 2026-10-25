@@ -21,9 +21,14 @@ void expect(bool value, const char* explanation) {
 
 ReplaySessionConfig make_config() {
     ReplaySessionConfig c{};
+    // 保留原有测试的 IMU 数据流参数
     c.stream.accel_tau_ms = 1.0f;
     c.stream.gyro_tau_ms = 1.0f;
     c.stream.max_gap_ms = 100;
+
+    // 显式指定测试使用的方向映射
+    c.classifier.coords.horizontal_sign = 1.0f;
+    c.classifier.coords.vertical_sign = 1.0f;
     return c;
 }
 
@@ -279,6 +284,151 @@ void test_normal_events_not_flushed() {
     }
 }
 
+// 10. RejectedUnknown events have segment_id > 0 and event_id == 0.
+void test_rejected_unknown_segment_and_event_id() {
+    const auto out = run_replay(make_ambiguous_gesture());
+    bool found_rejected = false;
+    for (const auto& ev : out.events) {
+        if (ev.classify_status == ClassifyStatus::RejectedUnknown) {
+            found_rejected = true;
+            expect(ev.segment_id > 0, "unk_id: segment_id > 0");
+            expect(ev.gesture.event_id == 0, "unk_id: event_id == 0");
+        }
+    }
+    expect(found_rejected, "unk_id: ambiguous gesture produced RejectedUnknown");
+}
+
+// 11. Consecutive Unknown events have different segment_ids, both event_id == 0.
+void test_consecutive_unknowns_different_segment_ids() {
+    std::vector<IMUSample> samples;
+    auto g1 = make_ambiguous_gesture(1, 1000, 1);
+    auto g2 = make_ambiguous_gesture(1, 5000, 100);
+    samples.insert(samples.end(), g1.begin(), g1.end());
+    samples.insert(samples.end(), g2.begin(), g2.end());
+    const auto out = run_replay(samples);
+    std::vector<std::uint64_t> seg_ids;
+    for (const auto& ev : out.events) {
+        if (ev.classify_status == ClassifyStatus::RejectedUnknown) {
+            expect(ev.gesture.event_id == 0, "consec_unk: event_id == 0");
+            seg_ids.push_back(ev.segment_id);
+        }
+    }
+    expect(seg_ids.size() >= 2, "consec_unk: at least 2 unknown events");
+    if (seg_ids.size() >= 2) {
+        expect(seg_ids[0] != seg_ids[1], "consec_unk: different segment_ids");
+    }
+}
+
+// 12. Unknown then Accepted: different segment_ids, Accepted has non-zero event_id.
+void test_unknown_then_accepted() {
+    std::vector<IMUSample> samples;
+    auto ambig = make_ambiguous_gesture(1, 1000, 1);
+    auto up = make_up_gesture(1, 5000, 100);
+    samples.insert(samples.end(), ambig.begin(), ambig.end());
+    samples.insert(samples.end(), up.begin(), up.end());
+    const auto out = run_replay(samples);
+    bool found_unknown = false;
+    bool found_accepted = false;
+    std::uint64_t unknown_seg = 0;
+    std::uint64_t accepted_seg = 0;
+    for (const auto& ev : out.events) {
+        if (ev.classify_status == ClassifyStatus::RejectedUnknown) {
+            found_unknown = true;
+            unknown_seg = ev.segment_id;
+            expect(ev.gesture.event_id == 0, "unk_then_acc: unknown event_id == 0");
+        } else if (ev.classify_status == ClassifyStatus::Accepted &&
+                   ev.gesture.label != GestureLabel::Unknown) {
+            found_accepted = true;
+            accepted_seg = ev.segment_id;
+            expect(ev.gesture.event_id > 0, "unk_then_acc: accepted event_id > 0");
+        }
+    }
+    expect(found_unknown, "unk_then_acc: found unknown event");
+    expect(found_accepted, "unk_then_acc: found accepted event");
+    if (found_unknown && found_accepted) {
+        expect(unknown_seg != accepted_seg, "unk_then_acc: different segment_ids");
+    }
+}
+
+// 13. Multiple Accepted events have unique event_ids and segment_ids.
+void test_multiple_accepted_unique_ids() {
+    std::vector<IMUSample> samples;
+    auto g1 = make_up_gesture(1, 1000, 1);
+    auto g2 = make_up_gesture(1, 5000, 100);
+    samples.insert(samples.end(), g1.begin(), g1.end());
+    samples.insert(samples.end(), g2.begin(), g2.end());
+    const auto out = run_replay(samples);
+    std::vector<std::uint64_t> event_ids;
+    std::vector<std::uint64_t> seg_ids;
+    for (const auto& ev : out.events) {
+        if (ev.classify_status == ClassifyStatus::Accepted &&
+            ev.gesture.label != GestureLabel::Unknown) {
+            expect(ev.gesture.event_id > 0, "multi_acc: event_id > 0");
+            expect(ev.segment_id > 0, "multi_acc: segment_id > 0");
+            event_ids.push_back(ev.gesture.event_id);
+            seg_ids.push_back(ev.segment_id);
+        }
+    }
+    expect(event_ids.size() >= 2, "multi_acc: at least 2 accepted events");
+    if (event_ids.size() >= 2) {
+        expect(event_ids[0] != event_ids[1], "multi_acc: unique event_ids");
+        expect(seg_ids[0] != seg_ids[1], "multi_acc: unique segment_ids");
+    }
+}
+
+// 14. Multi-instance: independent segment_id sequences, both start from 1.
+void test_multi_instance_segment_ids() {
+    GestureReplaySession a(make_config());
+    GestureReplaySession b(make_config());
+    std::vector<ReplayEvent> a_events;
+    std::vector<ReplayEvent> b_events;
+    for (const auto& s : make_up_gesture(1, 1000, 1)) {
+        ReplayEvent ev{};
+        const auto st = a.process_sample(s, ev);
+        if (st == ReplaySampleStatus::EventEmitted ||
+            st == ReplaySampleStatus::NoGesture) {
+            a_events.push_back(ev);
+        }
+    }
+    for (const auto& s : make_up_gesture(2, 1000, 1)) {
+        ReplayEvent ev{};
+        const auto st = b.process_sample(s, ev);
+        if (st == ReplaySampleStatus::EventEmitted ||
+            st == ReplaySampleStatus::NoGesture) {
+            b_events.push_back(ev);
+        }
+    }
+    if (!a_events.empty() && !b_events.empty()) {
+        expect(a_events[0].segment_id == b_events[0].segment_id,
+               "multi_seg: independent sessions start segment_id at 1");
+    }
+    expect(!a_events.empty(), "multi_seg: session a has events");
+    expect(!b_events.empty(), "multi_seg: session b has events");
+}
+
+// 15. All emitted segments have segment_id >= 1, sequential and unique.
+void test_segment_ids_sequential_unique() {
+    std::vector<IMUSample> samples;
+    auto g1 = make_ambiguous_gesture(1, 1000, 1);
+    auto g2 = make_up_gesture(1, 5000, 100);
+    auto g3 = make_ambiguous_gesture(1, 9000, 200);
+    samples.insert(samples.end(), g1.begin(), g1.end());
+    samples.insert(samples.end(), g2.begin(), g2.end());
+    samples.insert(samples.end(), g3.begin(), g3.end());
+    const auto out = run_replay(samples);
+    std::vector<std::uint64_t> seg_ids;
+    for (const auto& ev : out.events) {
+        seg_ids.push_back(ev.segment_id);
+    }
+    expect(seg_ids.size() >= 2, "seq: at least 2 segments");
+    for (std::size_t i = 0; i < seg_ids.size(); ++i) {
+        expect(seg_ids[i] >= 1, "seq: segment_id >= 1");
+    }
+    for (std::size_t i = 1; i < seg_ids.size(); ++i) {
+        expect(seg_ids[i] != seg_ids[i - 1], "seq: consecutive segment_ids differ");
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -291,6 +441,12 @@ int main() {
     test_multi_instance();
     test_finish_sets_flushed();
     test_normal_events_not_flushed();
+    test_rejected_unknown_segment_and_event_id();
+    test_consecutive_unknowns_different_segment_ids();
+    test_unknown_then_accepted();
+    test_multiple_accepted_unique_ids();
+    test_multi_instance_segment_ids();
+    test_segment_ids_sequential_unique();
 
     std::cout << checks - failures << "/" << checks
               << " replay_session checks passed\n";

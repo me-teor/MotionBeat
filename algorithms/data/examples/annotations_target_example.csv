@@ -1,0 +1,5 @@
+annotation_id,recording_id,segment_id,cue_id,gesture_label,action_start_ms,action_end_ms,action_peak_ms,cue_start_ms,cue_end_ms,annotator_id,annotator_confidence,review_status,reviewer_id,notes
+1,imu_20261018_100000,0,1,Up,5100,5400,5250,5000,5500,human01,0.9,confirmed,reviewer01,
+2,imu_20261018_100000,0,2,Down,10100,10400,10250,10000,10500,human01,0.85,confirmed,reviewer01,
+3,imu_20261018_100000,0,3,Left,15100,15400,15250,15000,15500,human01,0.8,confirmed,reviewer01,
+4,imu_20261018_100000,0,4,Right,20100,20400,20250,20000,20500,human01,0.0,unconfirmed,,

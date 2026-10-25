@@ -1,4 +1,5 @@
 #include "motionbeat/annotation.hpp"
+#include "motionbeat/coordinate_config_loader.hpp"
 #include "motionbeat/csv_loader.hpp"
 #include "motionbeat/evaluator.hpp"
 #include "motionbeat/replay_session.hpp"
@@ -19,6 +20,7 @@ struct CliArgs {
     std::string annotations_path;
     std::string output_dir = "./output";
     std::string data_source = "synthetic";
+    std::string coordinate_config_path;
     std::uint64_t tolerance_ms = 500;
     bool help = false;
     bool error = false;
@@ -28,12 +30,13 @@ void print_usage() {
     std::cerr <<
         "Usage: replay_tool --input <imu.csv> [options]\n\n"
         "Options:\n"
-        "  --input <path>        IMU CSV file (required)\n"
-        "  --annotations <path>  Annotation CSV file (optional)\n"
-        "  --output <dir>        Output directory (default: ./output)\n"
-        "  --tolerance <ms>      Matching tolerance in ms (default: 500)\n"
-        "  --data-source <name>  Data source label (default: synthetic)\n"
-        "  --help                Show this message\n";
+        "  --input <path>              IMU CSV file (required)\n"
+        "  --annotations <path>        Annotation CSV file (optional)\n"
+        "  --output <dir>              Output directory (default: ./output)\n"
+        "  --tolerance <ms>            Matching tolerance in ms (default: 500)\n"
+        "  --data-source <name>        Data source label (default: synthetic)\n"
+        "  --coordinate-config <json>  CoordinateConfig JSON file (optional)\n"
+        "  --help                      Show this message\n";
 }
 
 CliArgs parse_args(int argc, char** argv) {
@@ -56,6 +59,8 @@ CliArgs parse_args(int argc, char** argv) {
             }
         } else if (arg == "--data-source" && i + 1 < argc) {
             args.data_source = argv[++i];
+        } else if (arg == "--coordinate-config" && i + 1 < argc) {
+            args.coordinate_config_path = argv[++i];
         } else {
             args.error = true;
         }
@@ -100,7 +105,7 @@ void write_events_csv(
     const std::vector<ReplayEvent>& events
 ) {
     std::ofstream f(path);
-    f << "event_id,label,start_ms,end_ms,peak_ms,confidence,"
+    f << "segment_id,event_id,label,start_ms,end_ms,peak_ms,confidence,"
       << "classify_status,rejection_reason,flushed\n";
     for (const auto& ev : events) {
         const char* status = "Accepted";
@@ -112,7 +117,8 @@ void write_events_csv(
             case ClassifyStatus::RejectedInvalidFeature: status = "RejectedInvalidFeature"; break;
             case ClassifyStatus::InvalidConfiguration: status = "InvalidConfiguration"; break;
         }
-        f << ev.gesture.event_id << ','
+        f << ev.segment_id << ','
+          << ev.gesture.event_id << ','
           << label_to_string(ev.gesture.label) << ','
           << ev.gesture.start_timestamp_ms << ','
           << ev.gesture.end_timestamp_ms << ','
@@ -158,7 +164,37 @@ int main(int argc, char** argv) {
     }
 
     std::vector<ReplayEvent> all_events;
-    GestureReplaySession session(make_default_config());
+    ReplaySessionConfig session_config = make_default_config();
+    std::string config_source = "default_header";
+    std::string config_sha256;
+    std::string config_file_path;
+
+    if (!args.coordinate_config_path.empty()) {
+        std::cerr << "Loading coordinate config: "
+                  << args.coordinate_config_path << '\n';
+        auto cc_result = load_coordinate_config_json(
+            args.coordinate_config_path);
+        if (!cc_result.ok) {
+            std::cerr << "Error: coordinate config invalid: "
+                      << cc_result.error_message << '\n';
+            return 2;
+        }
+        session_config.classifier.coords = cc_result.config;
+        config_source = "json_file";
+        config_sha256 = cc_result.config_sha256;
+        config_file_path = cc_result.config_path;
+        std::cerr << "  h_axis=" << cc_result.config.horizontal_axis
+                  << " v_axis=" << cc_result.config.vertical_axis
+                  << " h_sign=" << cc_result.config.horizontal_sign
+                  << " v_sign=" << cc_result.config.vertical_sign << '\n';
+        std::cerr << "  SHA-256: " << config_sha256 << '\n';
+        if (!cc_result.calibration_source.empty()) {
+            std::cerr << "  calibration_source: "
+                      << cc_result.calibration_source << '\n';
+        }
+    }
+
+    GestureReplaySession session(session_config);
 
     for (const auto& s : csv.samples) {
         ReplayEvent ev{};
@@ -247,6 +283,44 @@ int main(int argc, char** argv) {
         } else {
             txt_f << "\nNOTE: Real device data; evaluation results are preliminary.\n";
         }
+    }
+
+    {
+        auto escape_path = [](const std::string& s) {
+            std::string out;
+            for (char c : s) {
+                if (c == '\\') out += '/';
+                else out += c;
+            }
+            return out;
+        };
+        std::ofstream prov_f(args.output_dir + "/provenance.json");
+        prov_f << "{\n";
+        prov_f << "  \"config_source\": \"" << config_source << "\",\n";
+        if (!config_file_path.empty()) {
+            prov_f << "  \"coordinate_config_file\": \""
+                    << escape_path(config_file_path) << "\",\n";
+        }
+        if (!config_sha256.empty()) {
+            prov_f << "  \"coordinate_config_sha256\": \""
+                    << config_sha256 << "\",\n";
+        }
+        prov_f << "  \"effective_horizontal_axis\": "
+                << session_config.classifier.coords.horizontal_axis << ",\n";
+        prov_f << "  \"effective_vertical_axis\": "
+                << session_config.classifier.coords.vertical_axis << ",\n";
+        prov_f << "  \"effective_horizontal_sign\": "
+                << session_config.classifier.coords.horizontal_sign << ",\n";
+        prov_f << "  \"effective_vertical_sign\": "
+                << session_config.classifier.coords.vertical_sign << ",\n";
+        prov_f << "  \"imu_input_file\": \""
+                << escape_path(args.input_path) << "\",\n";
+        prov_f << "  \"imu_sha256\": \""
+                << sha256_file(args.input_path) << "\",\n";
+        prov_f << "  \"data_source\": \"" << args.data_source << "\",\n";
+        prov_f << "  \"total_samples\": " << csv.valid_samples << ",\n";
+        prov_f << "  \"total_segments\": " << all_events.size() << "\n";
+        prov_f << "}\n";
     }
 
     std::cerr << "Output written to: " << args.output_dir << '\n';
