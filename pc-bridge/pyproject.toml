@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motionbeat-communication"
+version = "0.2.0"
+description = "MotionBeat BLE wire protocol and PC communication components"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+ble = ["bleak>=1.0,<4"]
+
+[project.scripts]
+motionbeat-protocol = "bridge.__main__:main"
+motionbeat-bridge = "bridge.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["bridge*"]
