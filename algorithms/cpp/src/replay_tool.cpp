@@ -226,15 +226,16 @@ int main(int argc, char** argv) {
     if (!args.annotations_path.empty()) {
         std::cerr << "Loading annotations: " << args.annotations_path << '\n';
         const AnnotationLoadResult ann = load_annotations(args.annotations_path);
-        if (ann.status != AnnotationLoadStatus::Ok && ann.annotations.empty()) {
-            std::cerr << "Error: " << ann.error_message << '\n';
-            return 1;
-        }
-        std::cerr << "  Loaded " << ann.annotations.size() << " annotations\n";
         for (const auto& e : ann.errors) {
             std::cerr << "  ERR  line " << e.line_number
                       << ": " << e.message << '\n';
         }
+        if (ann.status != AnnotationLoadStatus::Ok || ann.annotations.empty() || !ann.errors.empty()) {
+            std::cerr << "Error: invalid annotation file: " << args.annotations_path
+                      << " " << ann.error_message << '\n';
+            return 1;
+        }
+        std::cerr << "  Loaded " << ann.annotations.size() << " annotations\n";
 
         std::vector<PredictedGesture> preds;
         for (const auto& ev : all_events) {

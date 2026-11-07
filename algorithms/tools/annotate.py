@@ -34,6 +34,10 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from annotation_contract import (
+    RICH_COLUMNS, TARGET_COLUMNS, detect_annotation_format, replay_annotations, timestamp_ms,
+)
+
 import matplotlib
 
 GUI_BACKENDS = ["TkAgg", "Qt5Agg", "QtAgg", "WXAgg"]
@@ -102,38 +106,6 @@ def _select_chinese_font():
 
 
 CHINESE_FONT = _select_chinese_font()
-
-RICH_COLUMNS = [
-    "annotation_id",
-    "recording_id",
-    "segment_id",
-    "cue_id",
-    "gesture_label",
-    "start_timestamp_ms",
-    "end_timestamp_ms",
-    "annotator",
-    "confidence",
-    "review_status",
-    "notes",
-]
-
-TARGET_COLUMNS = [
-    "annotation_id",
-    "recording_id",
-    "segment_id",
-    "cue_id",
-    "gesture_label",
-    "action_start_ms",
-    "action_end_ms",
-    "action_peak_ms",
-    "cue_start_ms",
-    "cue_end_ms",
-    "annotator_id",
-    "annotator_confidence",
-    "review_status",
-    "reviewer_id",
-    "notes",
-]
 
 LABEL_MAP = {"u": "Up", "d": "Down", "l": "Left", "r": "Right"}
 STEP_MS = 20
@@ -224,7 +196,7 @@ def create_target_template(cues, recording_id, annotator_id="human"):
 
 
 def is_target_format(df):
-    return all(c in df.columns for c in TARGET_COLUMNS[:8])
+    return detect_annotation_format(df) == "target"
 
 
 def migrate_to_target(rich_df, cues=None):
@@ -281,28 +253,7 @@ def find_segment_for_cue(segments, events, start_ms, end_ms):
 
 
 def export_cpp_compatible(rich_df, output_path):
-    confirmed = rich_df[
-        rich_df["review_status"].isin(["confirmed", "corrected"])
-    ].copy()
-
-    if is_target_format(confirmed):
-        has_action = confirmed["action_start_ms"].notna() & \
-                     confirmed["action_end_ms"].notna()
-        exportable = confirmed[has_action].copy()
-        exported = exportable[
-            ["recording_id", "gesture_label",
-             "action_start_ms", "action_end_ms"]
-        ].copy()
-        exported = exported.rename(columns={
-            "action_start_ms": "start_timestamp_ms",
-            "action_end_ms": "end_timestamp_ms",
-        })
-    else:
-        exported = confirmed[
-            ["recording_id", "gesture_label",
-             "start_timestamp_ms", "end_timestamp_ms"]
-        ].copy()
-
+    exported = replay_annotations(rich_df)
     exported.to_csv(output_path, index=False)
     return len(exported)
 
@@ -339,14 +290,18 @@ class AnnotationSession:
     def _has_action_time(self):
         row = self.current_row()
         if self.target_mode:
-            return pd.notna(row.get("action_start_ms")) and \
-                   pd.notna(row.get("action_end_ms"))
+            try:
+                start, end, peak = (timestamp_ms(row.get(c)) for c in
+                                    ("action_start_ms", "action_end_ms", "action_peak_ms"))
+                return start < end and start <= peak <= end
+            except (TypeError, ValueError, OverflowError):
+                return False
         return True
 
     def set_label(self, label):
         row = self.current_row()
         if self.target_mode and not self._has_action_time():
-            print("\a请先设置动作起止时间 ([/] 和 ,/.），再确认方向")
+            print("\a请先设置合法的动作起止与峰值时间 ([/]、,/. 和 p），再确认方向")
             self.redraw()
             return
 

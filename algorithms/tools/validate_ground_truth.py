@@ -28,17 +28,17 @@ from typing import Any
 
 import pandas as pd
 
+from annotation_contract import (
+    RICH_COLUMNS, detect_annotation_format, annotation_contract_errors, timestamp_ms,
+)
+
 IMU_REQUIRED_COLUMNS = [
     "device_id", "sequence", "timestamp_ms",
     "ax_g", "ay_g", "az_g",
     "gx_dps", "gy_dps", "gz_dps",
 ]
 
-ANNOTATION_REQUIRED_COLUMNS = [
-    "annotation_id", "recording_id", "gesture_label",
-    "start_timestamp_ms", "end_timestamp_ms",
-    "review_status",
-]
+ANNOTATION_REQUIRED_COLUMNS = RICH_COLUMNS
 
 ANNOTATION_TARGET_COLUMNS = [
     "action_start_ms", "action_end_ms", "action_peak_ms",
@@ -107,12 +107,6 @@ def sha256_file(path: str) -> str:
         for chunk in iter(lambda: f.read(8192), b""):
             h.update(chunk)
     return h.hexdigest()
-
-
-def detect_annotation_format(df: pd.DataFrame) -> str:
-    if all(c in df.columns for c in ANNOTATION_TARGET_COLUMNS):
-        return "target"
-    return "current"
 
 
 def check_imu_columns(imu: pd.DataFrame, report: ValidationReport):
@@ -260,13 +254,10 @@ def check_timestamp_monotonicity(imu: pd.DataFrame, report: ValidationReport):
 
 
 def check_annotation_columns(ann: pd.DataFrame, report: ValidationReport):
-    missing = [c for c in ANNOTATION_REQUIRED_COLUMNS if c not in ann.columns]
-    if missing:
-        report.error(
-            "annotation_columns",
-            f"标注数据缺少必需列: {missing}",
-            missing_columns=missing,
-        )
+    contract_errors = annotation_contract_errors(ann)
+    for check, message in contract_errors:
+        report.error(check, message)
+    if any(check == "annotation_columns" for check, _ in contract_errors):
         return
 
     fmt = detect_annotation_format(ann)
@@ -278,7 +269,7 @@ def check_annotation_columns(ann: pd.DataFrame, report: ValidationReport):
     if fmt == "target":
         report.info(
             "annotation_format",
-            "标注包含 action_start_ms/action_end_ms，有真实动作边界",
+            "按 target Schema 检查 action_start_ms/action_end_ms/action_peak_ms",
         )
     else:
         report.warning(
@@ -364,9 +355,10 @@ def get_action_bounds(row: pd.Series, fmt: str) -> tuple[int, int] | None:
     else:
         s = row.get("start_timestamp_ms")
         e = row.get("end_timestamp_ms")
-    if pd.isna(s) or pd.isna(e):
+    try:
+        return timestamp_ms(s), timestamp_ms(e)
+    except (TypeError, ValueError, OverflowError):
         return None
-    return int(s), int(e)
 
 
 def check_action_intervals(
@@ -483,7 +475,7 @@ def check_cue_window_copy(
             total=int(len(ann)),
         )
     elif exact_match > 0:
-        report.warning(
+        report.error(
             "cue_window_copy",
             f"{exact_match}/{len(ann)} 条标注的时间与 Cue 窗口精确匹配",
             exact_match_count=int(exact_match),
@@ -617,6 +609,9 @@ def check_recording_id_consistency(
     if "recording_id" not in ann.columns:
         return
     ann_recording_ids = ann["recording_id"].unique()
+    if len(ann_recording_ids) == 0:
+        report.error("recording_id_consistency", "标注为空")
+        return
     if len(ann_recording_ids) > 1:
         report.error(
             "recording_id_consistency",
@@ -669,6 +664,8 @@ def run_validation(
     check_timestamp_monotonicity(imu, report)
 
     check_annotation_columns(ann, report)
+    if "review_status" in ann and not ann["review_status"].isin(["confirmed", "corrected"]).any():
+        report.error("review_status", "没有可用于正式评估的 confirmed/corrected 标注")
     fmt = detect_annotation_format(ann)
     check_annotation_id_unique(ann, report)
     check_direction_labels(ann, report)

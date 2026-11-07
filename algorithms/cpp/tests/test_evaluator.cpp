@@ -3,6 +3,9 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <string>
 #include <vector>
 
 namespace {
@@ -232,9 +235,36 @@ void test_three_way_matching() {
     expect(r.false_triggers == 0, "threeway: 0 false triggers");
 }
 
+void test_annotation_timestamp_contract() {
+    const auto path = std::filesystem::temp_directory_path() / "a1_annotation_contract.csv";
+    const std::string header =
+        "recording_id,gesture_label,start_timestamp_ms,end_timestamp_ms\n";
+    for (const std::string& invalid : {
+            "test,Up,100.5,600\n", "test,Up,100x,600\n",
+            "test,Up,100,-1\n", "test,Up,,600\n",
+            "test,Up,100,18446744073709551616\n"}) {
+        {
+            std::ofstream f(path, std::ios::binary);
+            f << header << invalid;
+        }
+        const auto r = load_annotations(path.string());
+        expect(r.status != AnnotationLoadStatus::Ok,
+               "annotation: invalid timestamp is rejected, not prefix-parsed");
+    }
+    {
+        std::ofstream f(path, std::ios::binary);
+        f << header << "test,Up,100,600\n";
+    }
+    const auto valid = load_annotations(path.string());
+    expect(valid.status == AnnotationLoadStatus::Ok && valid.annotations.size() == 1,
+           "annotation: exact four-column integer export loads");
+    std::filesystem::remove(path);
+}
+
 }  // namespace
 
 int main() {
+    test_annotation_timestamp_contract();
     test_perfect_match();
     test_no_predictions();
     test_no_annotations();
