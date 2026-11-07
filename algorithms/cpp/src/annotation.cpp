@@ -55,7 +55,7 @@ bool is_header_line(const std::string& line) {
 }
 
 bool parse_uint64(const std::string& s, std::uint64_t& out) {
-    if (s.empty()) return false;
+    if (s.empty() || s.find_first_not_of("0123456789") != std::string::npos) return false;
     try {
         out = static_cast<std::uint64_t>(std::stoull(s));
         return true;

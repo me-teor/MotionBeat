@@ -7,6 +7,9 @@ modules = [
     'algorithms.tests.test_end_to_end',
     'algorithms.tests.test_validate_ground_truth',
     'algorithms.tests.test_dataset_manifest',
+    'algorithms.tests.test_annotation_contract',
+    'algorithms.tests.test_sha256_interop',
+    'algorithms.tests.test_run_validated_evaluation',
 ]
 
 loader = unittest.TestLoader()

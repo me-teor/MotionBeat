@@ -128,9 +128,11 @@ class EndToEndTests(unittest.TestCase):
         target_df = create_target_template(cues, "imu_e2e_001")
         target_df.loc[0, "action_start_ms"] = 5100
         target_df.loc[0, "action_end_ms"] = 5400
+        target_df.loc[0, "action_peak_ms"] = 5250
         target_df.loc[0, "review_status"] = "confirmed"
         target_df.loc[1, "action_start_ms"] = 10100
         target_df.loc[1, "action_end_ms"] = 10400
+        target_df.loc[1, "action_peak_ms"] = 10250
         target_df.loc[1, "review_status"] = "confirmed"
 
         out_path = self.tmp_path / "cpp_compatible.csv"
@@ -142,18 +144,20 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(exported.iloc[0]["start_timestamp_ms"], 5100)
         self.assertEqual(exported.iloc[0]["end_timestamp_ms"], 5400)
 
-    def test_export_cpp_compatible_skips_nan_action(self):
-        """action 时间为 NaN 的行不得导出到 C++ 兼容 CSV"""
+    def test_export_cpp_compatible_rejects_nan_action(self):
+        """非法 confirmed 行必须报错，不能静默跳过后返回成功。"""
         cues = self._make_cues()
         target_df = create_target_template(cues, "imu_e2e_001")
         target_df.loc[0, "action_start_ms"] = 5100
         target_df.loc[0, "action_end_ms"] = 5400
+        target_df.loc[0, "action_peak_ms"] = 5250
         target_df.loc[0, "review_status"] = "confirmed"
         target_df.loc[1, "review_status"] = "confirmed"
 
         out_path = self.tmp_path / "cpp_partial.csv"
-        n = export_cpp_compatible(target_df, str(out_path))
-        self.assertEqual(n, 1)
+        with self.assertRaises(ValueError):
+            export_cpp_compatible(target_df, str(out_path))
+        self.assertFalse(out_path.exists())
 
     def test_export_target_format_roundtrip(self):
         """target 格式导出后重新读取，列必须完整"""
