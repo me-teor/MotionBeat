@@ -1,0 +1,227 @@
+[
+  {
+    "note_id": 0,
+    "target_time_ms": 250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 1,
+    "target_time_ms": 2250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 2,
+    "target_time_ms": 5250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 3,
+    "target_time_ms": 7250,
+    "expected_action": "Left"
+  },
+  {
+    "note_id": 4,
+    "target_time_ms": 8250,
+    "expected_action": "Left"
+  },
+  {
+    "note_id": 5,
+    "target_time_ms": 9250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 6,
+    "target_time_ms": 9750,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 7,
+    "target_time_ms": 10250,
+    "expected_action": "Right"
+  },
+  {
+    "note_id": 8,
+    "target_time_ms": 11250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 9,
+    "target_time_ms": 11750,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 10,
+    "target_time_ms": 12250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 11,
+    "target_time_ms": 13750,
+    "expected_action": "Right"
+  },
+  {
+    "note_id": 12,
+    "target_time_ms": 14250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 13,
+    "target_time_ms": 15250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 14,
+    "target_time_ms": 16250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 15,
+    "target_time_ms": 16750,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 16,
+    "target_time_ms": 17250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 17,
+    "target_time_ms": 18250,
+    "expected_action": "Left"
+  },
+  {
+    "note_id": 18,
+    "target_time_ms": 18750,
+    "expected_action": "Right"
+  },
+  {
+    "note_id": 19,
+    "target_time_ms": 19250,
+    "expected_action": "Left"
+  },
+  {
+    "note_id": 20,
+    "target_time_ms": 20250,
+    "expected_action": "Right"
+  },
+  {
+    "note_id": 21,
+    "target_time_ms": 21250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 22,
+    "target_time_ms": 21750,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 23,
+    "target_time_ms": 22250,
+    "expected_action": "Left"
+  },
+  {
+    "note_id": 24,
+    "target_time_ms": 23250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 25,
+    "target_time_ms": 23750,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 26,
+    "target_time_ms": 24250,
+    "expected_action": "Left"
+  },
+  {
+    "note_id": 27,
+    "target_time_ms": 25250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 28,
+    "target_time_ms": 25750,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 29,
+    "target_time_ms": 26250,
+    "expected_action": "Right"
+  },
+  {
+    "note_id": 30,
+    "target_time_ms": 27250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 31,
+    "target_time_ms": 27750,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 32,
+    "target_time_ms": 28250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 33,
+    "target_time_ms": 30250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 34,
+    "target_time_ms": 33750,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 35,
+    "target_time_ms": 35250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 36,
+    "target_time_ms": 36250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 37,
+    "target_time_ms": 38250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 38,
+    "target_time_ms": 40250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 39,
+    "target_time_ms": 40750,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 40,
+    "target_time_ms": 41250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 41,
+    "target_time_ms": 41750,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 42,
+    "target_time_ms": 43250,
+    "expected_action": "Down"
+  },
+  {
+    "note_id": 43,
+    "target_time_ms": 44250,
+    "expected_action": "Up"
+  },
+  {
+    "note_id": 44,
+    "target_time_ms": 46250,
+    "expected_action": "Up"
+  }
+]

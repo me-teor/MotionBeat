@@ -27,6 +27,7 @@ import math
 import random
 import sys
 from dataclasses import dataclass
+from decimal import Decimal, ROUND_HALF_UP
 from itertools import groupby
 from pathlib import Path
 from statistics import median
@@ -1204,6 +1205,30 @@ def generate_chart(
     return chart, meta, phrases, events
 
 
+def export_c5_targets(chart: object) -> List[Dict[str, object]]:
+    """Adapt seconds/directions to C5 BeatNote values (not a C++ file loader)."""
+    errors = validate_chart(chart, "directional")
+    if errors:
+        raise ValueError("C5 谱面不合法: " + "; ".join(errors))
+    if len(chart) > 2 ** 32:  # type: ignore[arg-type]
+        raise ValueError("C5 note_id 超出 uint32 范围")
+    labels = {"UP": "Up", "DOWN": "Down", "LEFT": "Left", "RIGHT": "Right"}
+    targets: List[Dict[str, object]] = []
+    previous_ms = -1
+    for note_id, note in enumerate(chart):  # type: ignore[arg-type]
+        # Decimal avoids binary float ties and Python round's ties-to-even rule.
+        milliseconds = int((Decimal(str(note["time"])) * 1000).to_integral_value(
+            rounding=ROUND_HALF_UP))
+        if not 0 <= milliseconds < 2 ** 64:
+            raise ValueError("C5 target_time_ms 超出 uint64 范围")
+        if milliseconds <= previous_ms:
+            raise ValueError("毫秒转换后目标时间重合；请增大相邻动作间隔")
+        targets.append({"note_id": note_id, "target_time_ms": milliseconds,
+                        "expected_action": labels[note["action"]]})
+        previous_ms = milliseconds
+    return targets
+
+
 def _write_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
@@ -1257,6 +1282,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--meta-out", default=None, help="meta JSON 路径；默认与谱面同目录")
     parser.add_argument("--csv", nargs="?", const="__auto__", default=None,
                         help="额外导出 CSV；裸文件名自动放入 csv/")
+    parser.add_argument("--c5-out", default=None, help="额外导出 C5 BeatNote 适配 JSON（仅四方向）")
     parser.add_argument("--no-meta", action="store_true", help="只写公开谱面，不写 meta")
     parser.add_argument("--sr", type=int, default=22050, help="分析采样率（默认 22050）")
     parser.add_argument("--print", dest="preview", action="store_true", help="只打印谱面，不写文件")
@@ -1274,6 +1300,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         parser.error("--sr 必须在 8000..96000 范围内")
     if args.no_meta and args.meta_out:
         parser.error("--no-meta 与 --meta-out 不能同时使用")
+
+    if args.c5_out and args.action_profile != "directional":
+        parser.error("--c5-out 不支持 extended 圆形动作配置")
 
     audio_path = Path(args.audio).expanduser()
     try:
@@ -1327,7 +1356,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.meta_out and meta_path.parent == Path("."):
         meta_path = chart_path.parent / meta_path.name
     csv_path = _csv_path(args.csv, chart_path.stem) if args.csv else None
+    c5_path = Path(args.c5_out).expanduser() if args.c5_out else None
+    if c5_path is not None and c5_path.parent == Path("."):
+        c5_path = chart_path.parent / c5_path.name
     outputs = [chart_path]
+    if c5_path is not None:
+        outputs.append(c5_path)
     if not args.no_meta:
         outputs.append(meta_path)
     if csv_path is not None:
@@ -1337,12 +1371,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("[错误] 输出文件路径不能互相重合或覆盖输入音频", file=sys.stderr)
         return 2
     try:
+        c5_targets = export_c5_targets(chart) if c5_path is not None else None
         _write_json(chart_path, chart)
         if not args.no_meta:
             _write_json(meta_path, meta)
         if csv_path is not None:
             _write_csv(csv_path, chart)
-    except OSError as exc:
+        if c5_path is not None:
+            _write_json(c5_path, c5_targets)
+    except (OSError, ValueError) as exc:
         print(f"[错误] 写出失败: {exc}", file=sys.stderr)
         return 2
     for path in outputs:
