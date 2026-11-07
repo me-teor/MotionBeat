@@ -1,0 +1,1 @@
+"""MotionBeat communication tests."""

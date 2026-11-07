@@ -1,0 +1,33 @@
+# Local environments and Python build output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+tests/dotnet/bin/
+tests/dotnet/obj/
+
+# Document authoring previews and Office lock files
+.motionbeat_work/
+~$*
+
+# Local measurements and machine-specific settings
+logs/
+config.local.json
+.env
+.env.*
+!.env.example
+
+# Keep the D integration test project despite the repository Unity ignore rule
+!tests/dotnet/MotionBeat.Checks.csproj
+
+# This branch contains source code and integration documentation only
+*.docx
+docs/validation/
+docs/communication_validation.md
+docs/simulation_test_2026-10-31.md
