@@ -35,7 +35,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 import numpy as np
 
 
-TOOL_VERSION = "2.0.0"
+TOOL_VERSION = "2.1.0"
 SCHEMA_VERSION = 1
 PHRASE_BEATS = 8
 BAR_BEATS = 4
@@ -50,6 +50,10 @@ ACTIONS = (
     "CIRCLE_CW",
     "CIRCLE_CCW",
 )
+DIRECTIONAL_ACTIONS = ACTIONS[:4]
+ACTION_PROFILES = {"directional": DIRECTIONAL_ACTIONS, "extended": ACTIONS}
+DIRECTIONAL_MAP = {"CIRCLE_CW": "UP", "CIRCLE_CCW": "DOWN"}
+
 LATERAL_ACTIONS = frozenset(("LEFT", "RIGHT"))
 BIG_ACTIONS = frozenset(("UP", "DOWN", "CIRCLE_CW", "CIRCLE_CCW"))
 CALM_SECTIONS = frozenset(("intro", "verse", "breakdown", "outro"))
@@ -205,6 +209,7 @@ class PlannedEvent:
     priority: int
     accent: str
     synthetic: bool = False
+    original_action: Optional[str] = None
 # ---------------------------------------------------------------------------
 # 数值处理与音频分析
 # ---------------------------------------------------------------------------
@@ -497,6 +502,8 @@ def _analyze_wav_fallback(
     samples, source_rate = _read_wav_mono(path)
     samples = _resample_linear(samples, source_rate, sr_target)
     duration = samples.size / float(sr_target)
+    if float(np.max(np.abs(samples))) < 1e-8:
+        raise ValueError("音频为静音，无法估计有效节拍")
     if duration < 1.0:
         raise ValueError(f"音频太短（{duration:.2f}s），无法分析")
     onset_env, onset_times = _onset_envelope_numpy(samples, sr_target)
@@ -519,6 +526,8 @@ def _analyze_with_librosa(
 
     samples, sample_rate = librosa.load(str(path), sr=sr_target, mono=True)
     duration = float(librosa.get_duration(y=samples, sr=sample_rate))
+    if float(np.max(np.abs(samples))) < 1e-8:
+        raise ValueError("音频为静音，无法估计有效节拍")
     if duration < 1.0:
         raise ValueError(f"音频太短（{duration:.2f}s），无法分析")
     onset_env = librosa.onset.onset_strength(y=samples, sr=sample_rate)
@@ -551,26 +560,35 @@ def analyze_audio(
     sr_target: int = 22050,
     manual_bpm: Optional[float] = None,
     offset: float = 0.0,
+    backend: str = "auto",
 ) -> AudioAnalysis:
-    """分析音频。优先 librosa；没有 librosa 时 WAV 走 NumPy 保底。"""
+    """Analyze audio; explicit backend selection makes acceptance tests reproducible."""
     path = Path(audio_path).expanduser()
-    if not path.exists():
+    if not path.is_file():
         raise FileNotFoundError(f"找不到音频文件: {path}")
-    if sr_target <= 0:
-        raise ValueError("--sr 必须为正整数")
+    if not isinstance(sr_target, int) or isinstance(sr_target, bool) or not 8000 <= sr_target <= 96000:
+        raise ValueError("--sr 必须是 8000..96000 的整数")
+    if manual_bpm is not None and (not math.isfinite(manual_bpm) or not 20 <= manual_bpm <= 400):
+        raise ValueError("--bpm 必须是 20..400 的有限数值")
+    if not math.isfinite(offset):
+        raise ValueError("--offset 必须是有限数值")
+    if backend not in ("auto", "numpy-wav", "librosa"):
+        raise ValueError("backend 必须是 auto / numpy-wav / librosa")
+    if backend == "numpy-wav":
+        if path.suffix.lower() != ".wav":
+            raise ValueError("numpy-wav 后端只支持 PCM WAV")
+        return _analyze_wav_fallback(path, sr_target, manual_bpm, offset)
     try:
         return _analyze_with_librosa(path, sr_target, manual_bpm, offset)
     except ImportError as exc:
-        if path.suffix.lower() == ".wav":
+        if backend == "auto" and path.suffix.lower() == ".wav":
             return _analyze_wav_fallback(path, sr_target, manual_bpm, offset)
         raise RuntimeError(
-            "当前环境未安装 librosa，只能直接分析 PCM WAV。"
-            "请先执行 pip install -r requirements.txt 后再处理 MP3/FLAC。"
+            "当前环境未安装完整 librosa 依赖；请安装 tools/beatmap/requirements.txt，"
+            "或对 PCM WAV 使用 --backend numpy-wav。"
         ) from exc
-    except Exception:
-        if path.suffix.lower() == ".wav":
-            return _analyze_wav_fallback(path, sr_target, manual_bpm, offset)
-        raise
+
+
 # ---------------------------------------------------------------------------
 # 乐句、段落与动作动机编排
 # ---------------------------------------------------------------------------
@@ -592,9 +610,6 @@ def _build_phrases(analysis: AudioAnalysis, bar_phase: int) -> List[PhrasePlan]:
     cursor = start_index
     while cursor < beat_times.size:
         end = min(cursor + PHRASE_BEATS, beat_times.size)
-        if end - cursor < 4 and chunks:
-            chunks[-1] = (chunks[-1][0], end)
-            break
         chunks.append((cursor, end))
         cursor = end
     if not chunks:
@@ -779,7 +794,10 @@ def _render_phrase(
             if step.action is not None and step.priority >= threshold
         ]
         if not selected:
-            best_priority = max(step.priority for _, step in available if step.action is not None)
+            playable = [step for _, step in available if step.action is not None]
+            if not playable:
+                continue
+            best_priority = max(step.priority for step in playable)
             selected = [
                 (position, step)
                 for position, step in available
@@ -840,6 +858,7 @@ def _pick_replacement(
     need_non_lateral: bool,
     accent: str,
     rng: random.Random,
+    allowed_actions: Sequence[str] = ACTIONS,
 ) -> str:
     preferred = {
         "downbeat": ("DOWN", "UP", "CIRCLE_CW", "CIRCLE_CCW"),
@@ -855,6 +874,8 @@ def _pick_replacement(
             break
     candidates: List[str] = []
     for action in preferred:
+        if action not in allowed_actions:
+            continue
         if action in recent:
             continue
         if need_non_lateral and action in LATERAL_ACTIONS:
@@ -864,19 +885,20 @@ def _pick_replacement(
         candidates.append(action)
     if not candidates:
         candidates = [
-            action for action in ACTIONS
+            action for action in allowed_actions
             if action not in recent
             and not (need_non_lateral and action in LATERAL_ACTIONS)
             and not (action in LATERAL_ACTIONS and lateral_tail >= MAX_LATERAL_RUN)
         ]
     if not candidates:
-        candidates = [action for action in ACTIONS if action not in recent]
+        candidates = [action for action in allowed_actions if action not in recent]
     if not candidates:
-        candidates = list(ACTIONS)
+        candidates = list(allowed_actions)
     return candidates[rng.randrange(len(candidates))]
 
 
-def _repair_action_runs(events: List[PlannedEvent], rng: random.Random) -> None:
+def _repair_action_runs(events: List[PlannedEvent], rng: random.Random,
+                        allowed_actions: Sequence[str] = ACTIONS) -> None:
     history: List[str] = []
     for event in events:
         action = event.action
@@ -900,18 +922,22 @@ def _repair_action_runs(events: List[PlannedEvent], rng: random.Random) -> None:
                 need_non_lateral=lateral_run > MAX_LATERAL_RUN,
                 accent=event.accent,
                 rng=rng,
+                allowed_actions=allowed_actions,
             )
             event.action = action
         history.append(action)
 
 
-def _finalize_events(events: Iterable[PlannedEvent], rng: random.Random) -> List[PlannedEvent]:
+def _finalize_events(events: Iterable[PlannedEvent], rng: random.Random,
+                     allowed_actions: Sequence[str] = ACTIONS,
+                     duration: float = math.inf) -> List[PlannedEvent]:
     cleaned: List[PlannedEvent] = []
     for event in events:
         if not math.isfinite(event.time) or event.time < 0.0:
             continue
         event.time = round(float(event.time), 3)
-        cleaned.append(event)
+        if event.time < duration:
+            cleaned.append(event)
     cleaned.sort(key=lambda item: (item.time, -item.priority, item.action))
 
     unique: List[PlannedEvent] = []
@@ -927,12 +953,12 @@ def _finalize_events(events: Iterable[PlannedEvent], rng: random.Random) -> List
 
     constrained: List[PlannedEvent] = []
     for event in unique:
-        if not constrained or event.time - constrained[-1].time >= MIN_EVENT_GAP:
+        if not constrained or event.time - constrained[-1].time >= MIN_EVENT_GAP - 1e-9:
             constrained.append(event)
             continue
         if event.priority > constrained[-1].priority:
             constrained[-1] = event
-    _repair_action_runs(constrained, rng)
+    _repair_action_runs(constrained, rng, allowed_actions)
     return constrained
 
 
@@ -1038,44 +1064,64 @@ def _section_summaries(phrases: Sequence[PhrasePlan]) -> List[Dict[str, object]]
     return result
 
 
-def validate_chart(chart: Sequence[Dict[str, object]]) -> List[str]:
-    """校验公开 chart.v1 契约；错误信息可直接显示给使用者。"""
+def validate_chart(chart: object, action_profile: str = "directional") -> List[str]:
+    """Validate JSON types as well as ordering; malformed input never crashes."""
+    if action_profile not in ACTION_PROFILES:
+        raise ValueError("未知动作配置")
+    if not isinstance(chart, list) or not chart:
+        return ["谱面必须是非空 JSON 数组"]
     errors: List[str] = []
-    if not chart:
-        errors.append("谱面为空")
-        return errors
     previous_time: Optional[float] = None
     for index, note in enumerate(chart):
-        if set(note.keys()) != {"time", "action"}:
+        if not isinstance(note, dict) or set(note) != {"time", "action"}:
             errors.append(f"第 {index} 条字段必须且只能包含 time/action")
             continue
-        try:
-            value = float(note["time"])
-        except (TypeError, ValueError):
-            errors.append(f"第 {index} 条 time 不是数字")
-            continue
-        if not math.isfinite(value) or value < 0:
-            errors.append(f"第 {index} 条 time 非法: {note['time']}")
-        if previous_time is not None and value <= previous_time:
-            errors.append(f"第 {index} 条时间未严格递增: {previous_time} -> {value}")
-        previous_time = value
-        if note["action"] not in ACTIONS:
-            errors.append(f"第 {index} 条 action 非法: {note['action']}")
+        raw = note["time"]
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            errors.append(f"第 {index} 条 time 必须是 JSON 数字")
+        else:
+            try:
+                value = float(raw)
+            except OverflowError:
+                value = math.inf
+            if not math.isfinite(value) or value < 0:
+                errors.append(f"第 {index} 条 time 必须有限且非负")
+            else:
+                if previous_time is not None and value <= previous_time:
+                    errors.append(f"第 {index} 条时间未严格递增")
+                previous_time = value
+        if not isinstance(note["action"], str) or note["action"] not in ACTION_PROFILES[action_profile]:
+            errors.append(f"第 {index} 条 action 不属于 {action_profile} 动作配置")
     return errors
+
+
 def generate_chart(
     analysis: AudioAnalysis,
     difficulty: str = "normal",
     seed: int = 7,
     fills: bool = False,
     downbeat_phase: Optional[int] = None,
+    action_profile: str = "directional",
 ) -> Tuple[List[Dict[str, object]], Dict[str, object], List[PhrasePlan], List[PlannedEvent]]:
     """由节拍分析结果生成 chart.v1 与可选的独立 meta 数据。"""
     if difficulty not in DIFFICULTY_PRIORITY:
         raise ValueError("difficulty 必须是 easy / normal / hard")
-    beat_times = _float_series(analysis.beat_times)
-    beat_energy = _float_series(analysis.beat_energy)
-    beat_strengths = _float_series(analysis.beat_strengths)
-    beat_rms = _float_series(analysis.beat_rms)
+    if action_profile not in ACTION_PROFILES:
+        raise ValueError("未知动作配置")
+    if not math.isfinite(analysis.duration) or analysis.duration <= 0:
+        raise ValueError("analysis.duration 必须有限且为正")
+    if not math.isfinite(analysis.tempo) or analysis.tempo <= 0:
+        raise ValueError("analysis.tempo 必须有限且为正")
+    arrays = [np.asarray(value, dtype=np.float64) for value in (
+        analysis.beat_times, analysis.beat_energy, analysis.beat_strengths, analysis.beat_rms
+    )]
+    if any(value.ndim != 1 or not np.all(np.isfinite(value)) for value in arrays):
+        raise ValueError("analysis 中节拍数组必须是一维有限数值")
+    beat_times, beat_energy, beat_strengths, beat_rms = arrays
+    if beat_times.size < 2 or np.any(np.diff(beat_times) <= 0):
+        raise ValueError("analysis 中至少需要两个严格递增的节拍")
+    if np.any(beat_times < 0) or np.any(beat_times >= analysis.duration):
+        raise ValueError("analysis 节拍必须位于歌曲时间范围内")
     sizes = {beat_times.size, beat_energy.size, beat_strengths.size, beat_rms.size}
     if len(sizes) != 1:
         raise ValueError("analysis 中各节拍数组长度必须一致")
@@ -1089,12 +1135,16 @@ def generate_chart(
     for phrase in phrases:
         phrase.motifs = _choose_motif_pair(phrase, difficulty, rng, motif_state)
         events.extend(_render_phrase(analysis, phrase, difficulty, fills, rng, bar_phase))
-    events = _finalize_events(events, rng)
+    for event in events:
+        event.original_action = event.action
+        if action_profile == "directional":
+            event.action = DIRECTIONAL_MAP.get(event.action, event.action)
+    events = _finalize_events(events, rng, ACTION_PROFILES[action_profile], analysis.duration)
     chart = [
         {"time": round(float(event.time), 3), "action": event.action}
         for event in events
     ]
-    errors = validate_chart(chart)
+    errors = validate_chart(chart, action_profile)
     if errors:
         raise ValueError("生成谱面校验失败: " + "; ".join(errors))
 
@@ -1112,6 +1162,7 @@ def generate_chart(
             "motif": event.motif,
             "accent": event.accent,
             "source": "fill" if event.synthetic else "motif",
+            "original_action": event.original_action,
         }
         for event in events
     ]
@@ -1120,7 +1171,7 @@ def generate_chart(
         "tool": {
             "name": "MotionBeat Beat Map",
             "version": TOOL_VERSION,
-            "chart_contract": "chart.v1",
+            "chart_contract": "chart.v1" if action_profile == "directional" else "chart.extended.v1",
         },
         "source": {
             "audio": analysis.audio_path,
@@ -1129,6 +1180,7 @@ def generate_chart(
         },
         "config": {
             "difficulty": difficulty,
+            "action_profile": action_profile,
             "seed": int(seed),
             "fills": bool(fills),
             "downbeat_phase": int(bar_phase),
@@ -1154,7 +1206,7 @@ def generate_chart(
 
 def _write_json(path: Path, data: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    text = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     path.write_text(text, encoding="utf-8")
 
 
@@ -1196,6 +1248,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--difficulty", choices=("easy", "normal", "hard"), default="normal")
     parser.add_argument("--downbeat-phase", type=int, choices=range(4), default=None,
                         help="第 1 拍在 0..3 的相位；默认自动估计")
+    parser.add_argument("--action-profile", choices=tuple(ACTION_PROFILES), default="directional",
+                        help="默认四方向；extended 含圆形动作，当前 C5 不支持")
+    parser.add_argument("--backend", choices=("auto", "numpy-wav", "librosa"), default="auto",
+                        help="可固定分析后端以复现实验")
     parser.add_argument("--fills", action="store_true", help="仅在推进/终段加入半拍填充")
     parser.add_argument("--out", default=None, help="谱面 JSON 路径；裸文件名自动放入 charts/")
     parser.add_argument("--meta-out", default=None, help="meta JSON 路径；默认与谱面同目录")
@@ -1210,10 +1266,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.bpm is not None and args.bpm <= 0:
-        parser.error("--bpm 必须大于 0")
-    if args.sr <= 0:
-        parser.error("--sr 必须大于 0")
+    if args.bpm is not None and (not math.isfinite(args.bpm) or not 20 <= args.bpm <= 400):
+        parser.error("--bpm 必须是 20..400 的有限数值")
+    if not math.isfinite(args.offset):
+        parser.error("--offset 必须是有限数值")
+    if not 8000 <= args.sr <= 96000:
+        parser.error("--sr 必须在 8000..96000 范围内")
     if args.no_meta and args.meta_out:
         parser.error("--no-meta 与 --meta-out 不能同时使用")
 
@@ -1224,6 +1282,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             sr_target=args.sr,
             manual_bpm=args.bpm,
             offset=args.offset,
+            backend=args.backend,
         )
         chart, meta, phrases, events = generate_chart(
             analysis,
@@ -1231,6 +1290,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             seed=args.seed,
             fills=args.fills,
             downbeat_phase=args.downbeat_phase,
+            action_profile=args.action_profile,
         )
     except Exception as exc:
         print(f"[错误] {exc}", file=sys.stderr)
@@ -1239,19 +1299,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(
         f"[分析] {analysis.backend} / {analysis.method}，"
         f"BPM={analysis.tempo:.2f}，节拍={len(analysis.beat_times)}，"
-        f"时长={analysis.duration:.1f}s"
+        f"时长={analysis.duration:.1f}s", file=sys.stderr
     )
-    print(f"[难度] {args.difficulty}，填充={'开' if args.fills else '关'}，seed={args.seed}")
+    print(f"[难度] {args.difficulty}，填充={'开' if args.fills else '关'}，seed={args.seed}", file=sys.stderr)
     print(
         f"[结构] 乐句={len(phrases)}，动作={len(chart)}，"
         f"最大横向连续={meta['stats']['max_lateral_run']}，"  # type: ignore[index]
-        f"留白拍比例={meta['stats']['rest_beat_ratio']}"  # type: ignore[index]
+        f"留白拍比例={meta['stats']['rest_beat_ratio']}", file=sys.stderr  # type: ignore[index]
     )
     section_counts = meta["stats"]["section_counts"]  # type: ignore[index]
     if section_counts:
         print("[段落] " + "，".join(
             f"{SECTION_LABELS_ZH.get(key, key)}={value}" for key, value in section_counts.items()
-        ))
+        ), file=sys.stderr)
 
     if args.preview:
         print(json.dumps(chart, ensure_ascii=False, indent=2))
@@ -1266,15 +1326,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     if args.meta_out and meta_path.parent == Path("."):
         meta_path = chart_path.parent / meta_path.name
-    _write_json(chart_path, chart)
-    print(f"[写出] {chart_path.resolve()}")
+    csv_path = _csv_path(args.csv, chart_path.stem) if args.csv else None
+    outputs = [chart_path]
     if not args.no_meta:
-        _write_json(meta_path, meta)
-        print(f"[写出] {meta_path.resolve()}（可选，游戏端无需解析）")
-    if args.csv:
-        csv_path = _csv_path(args.csv, chart_path.stem)
-        _write_csv(csv_path, chart)
-        print(f"[写出] {csv_path.resolve()}（Excel 可打开，字段仍为 time/action）")
+        outputs.append(meta_path)
+    if csv_path is not None:
+        outputs.append(csv_path)
+    resolved = [path.resolve() for path in outputs]
+    if len(set(resolved)) != len(resolved) or audio_path.resolve() in resolved:
+        print("[错误] 输出文件路径不能互相重合或覆盖输入音频", file=sys.stderr)
+        return 2
+    try:
+        _write_json(chart_path, chart)
+        if not args.no_meta:
+            _write_json(meta_path, meta)
+        if csv_path is not None:
+            _write_csv(csv_path, chart)
+    except OSError as exc:
+        print(f"[错误] 写出失败: {exc}", file=sys.stderr)
+        return 2
+    for path in outputs:
+        print(f"[写出] {path.resolve()}", file=sys.stderr)
     return 0
 
 

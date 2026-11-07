@@ -22,13 +22,14 @@ import beatmap_tool as tool
 def synthetic_analysis(beat_count: int = 96) -> tool.AudioAnalysis:
     interval = 0.5
     times = np.arange(beat_count, dtype=np.float64) * interval
-    energy = np.full(beat_count, 0.5, dtype=np.float64)
+    energy = np.full(max(beat_count, 96), 0.5, dtype=np.float64)
     energy[:16] = 0.18
     energy[16:32] = 0.42
     energy[32:48] = np.linspace(0.50, 0.82, 16)
     energy[48:64] = 0.92
     energy[64:80] = 0.43
     energy[80:] = 0.96
+    energy = energy[:beat_count]
     return tool.AudioAnalysis(
         audio_path="synthetic.wav",
         duration=float(beat_count * interval + 0.25),
