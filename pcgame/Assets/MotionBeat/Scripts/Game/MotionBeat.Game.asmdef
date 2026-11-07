@@ -1,0 +1,6 @@
+{
+  "name": "MotionBeat.Game",
+  "rootNamespace": "MotionBeat.Game",
+  "references": ["MotionBeat.Core"],
+  "noEngineReferences": true
+}

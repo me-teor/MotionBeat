@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "songId": "02-orbit",
+  "chartId": "02-orbit-rotation-v2",
+  "title": "Orbit 节奏练习",
+  "audioFile": "music.wav",
+  "audioHash": "f022a897b4d9f2bc9752e53145a78d65bef28e7cae0bfcb8e76fdd7320e020bb",
+  "difficulty": "Easy · 方向与旋转长音",
+  "offsetMs": 0,
+  "notes": [
+    {
+      "noteId": "n001",
+      "timeMs": 1500,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n002",
+      "timeMs": 2100,
+      "action": "UP",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n003",
+      "timeMs": 2700,
+      "action": "DOWN",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n004",
+      "timeMs": 3300,
+      "action": "RIGHT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n005",
+      "timeMs": 3900,
+      "action": "CIRCLE_CW",
+      "durationMs": 1800
+    },
+    {
+      "noteId": "n009",
+      "timeMs": 6300,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n010",
+      "timeMs": 6900,
+      "action": "UP",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n011",
+      "timeMs": 7500,
+      "action": "CIRCLE_CCW",
+      "durationMs": 1800
+    },
+    {
+      "noteId": "n015",
+      "timeMs": 9900,
+      "action": "DOWN",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n016",
+      "timeMs": 10500,
+      "action": "RIGHT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n017",
+      "timeMs": 11100,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n018",
+      "timeMs": 11700,
+      "action": "UP",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n019",
+      "timeMs": 12300,
+      "action": "DOWN",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n020",
+      "timeMs": 12900,
+      "action": "RIGHT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n021",
+      "timeMs": 13500,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n022",
+      "timeMs": 14100,
+      "action": "UP",
+      "durationMs": 0
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "MotionBeat.Runtime",
+  "rootNamespace": "MotionBeat.Runtime",
+  "references": ["MotionBeat.Core", "MotionBeat.Game", "MotionBeat.Simulation", "UnityEngine.UI"]
+}

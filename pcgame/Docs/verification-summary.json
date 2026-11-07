@@ -1,0 +1,520 @@
+{
+  "recordedUtc": "2026-10-17T10:54:50.016165+00:00",
+  "unityVersion": "2022.3.62f3c1",
+  "scope": "Steps 1-7 keyboard practice with real local audio/charts; proposal scoring",
+  "sourceSha256": "52ac69a9c0ef59ec0baeb1a7a87f4df3c58260553c66c21486bf05afa3c8f467",
+  "core": {
+    "passed": 103,
+    "failed": 0
+  },
+  "unity": [
+    {
+      "name": "Unity Edit Mode",
+      "total": 108,
+      "passed": 108,
+      "failed": 0,
+      "result": "Passed",
+      "forcedShutdownCleanup": true,
+      "cases": [
+        {
+          "name": "ChartAcceptsValidNotes",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartAppliesOffset",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsNegativeOffsetTarget",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsPastAudio",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsDuplicateId",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsSameTimestamp",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsUnsorted",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsUnknownAction",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsUnsupportedAction",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsNumericAction",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsWrongSchema",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsEmptyTargets",
+          "result": "Passed"
+        },
+        {
+          "name": "ChartRejectsNaNAudio",
+          "result": "Passed"
+        },
+        {
+          "name": "AudioPathCannotEscape",
+          "result": "Passed"
+        },
+        {
+          "name": "AudioPathAllowsChild",
+          "result": "Passed"
+        },
+        {
+          "name": "DspClockPrerollAndProgress",
+          "result": "Passed"
+        },
+        {
+          "name": "DspClockLongPauseNoDrift",
+          "result": "Passed"
+        },
+        {
+          "name": "HistoricalTimestampUsesEarlierPausesOnly",
+          "result": "Passed"
+        },
+        {
+          "name": "HistoricalPausedEventRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "PauseBeforeScheduledStart",
+          "result": "Passed"
+        },
+        {
+          "name": "ClockStopAndReset",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_-181",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_-180",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_-101",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_-100",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_-51",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_-50",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_0",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_50",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_51",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_100",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_101",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_180",
+          "result": "Passed"
+        },
+        {
+          "name": "JudgmentBoundary_181",
+          "result": "Passed"
+        },
+        {
+          "name": "WrongActionCannotConsumeTarget",
+          "result": "Passed"
+        },
+        {
+          "name": "LowConfidenceIgnored",
+          "result": "Passed"
+        },
+        {
+          "name": "ConfidenceThresholdAccepted",
+          "result": "Passed"
+        },
+        {
+          "name": "DuplicateGestureDoesNotScoreTwice",
+          "result": "Passed"
+        },
+        {
+          "name": "DifferentGestureCannotScoreResolvedNote",
+          "result": "Passed"
+        },
+        {
+          "name": "PlayersResolveTargetsIndependently",
+          "result": "Passed"
+        },
+        {
+          "name": "OldRoundIsRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "OldPhaseRejectedAfterResume",
+          "result": "Passed"
+        },
+        {
+          "name": "PausedInputAndExpiryDoNothing",
+          "result": "Passed"
+        },
+        {
+          "name": "LateAllowanceInclusive",
+          "result": "Passed"
+        },
+        {
+          "name": "TooLateIgnored",
+          "result": "Passed"
+        },
+        {
+          "name": "MissWaitsUntilGoodPlusLate",
+          "result": "Passed"
+        },
+        {
+          "name": "BoundaryLateEventCanStillHit",
+          "result": "Passed"
+        },
+        {
+          "name": "MissResetsComboPreservesMax",
+          "result": "Passed"
+        },
+        {
+          "name": "ConsecutiveTargetsBuildCombo",
+          "result": "Passed"
+        },
+        {
+          "name": "DnfCannotScoreOrAccumulateMiss",
+          "result": "Passed"
+        },
+        {
+          "name": "DnfCannotRejoinSameRound",
+          "result": "Passed"
+        },
+        {
+          "name": "TiedRanksAreCompetitionRanks",
+          "result": "Passed"
+        },
+        {
+          "name": "DnfPlacedLastWithoutRank",
+          "result": "Passed"
+        },
+        {
+          "name": "AbortedRoundHasNoRanks",
+          "result": "Passed"
+        },
+        {
+          "name": "ResultFrozenAndFinishIdempotent",
+          "result": "Passed"
+        },
+        {
+          "name": "NewRoundStartsWithCleanScore",
+          "result": "Passed"
+        },
+        {
+          "name": "NonfiniteAndFutureInputRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "InitialStateIsIdle",
+          "result": "Passed"
+        },
+        {
+          "name": "InitializeEntersLobby",
+          "result": "Passed"
+        },
+        {
+          "name": "ServiceReconnectRequiresFreshReady",
+          "result": "Passed"
+        },
+        {
+          "name": "NoPlayerCannotStart",
+          "result": "Passed"
+        },
+        {
+          "name": "UnreadyPlayerCannotStart",
+          "result": "Passed"
+        },
+        {
+          "name": "MissingResourcesCannotStart",
+          "result": "Passed"
+        },
+        {
+          "name": "AllPlayersMustBeReady",
+          "result": "Passed"
+        },
+        {
+          "name": "StartCreatesReadySnapshot",
+          "result": "Passed"
+        },
+        {
+          "name": "DuplicateStartDoesNotCreateSecondRound",
+          "result": "Passed"
+        },
+        {
+          "name": "ConflictingCommandIdIsRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "RejectedCommandIsAlsoIdempotent",
+          "result": "Passed"
+        },
+        {
+          "name": "InvalidExpectedStateIsRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "MissingCommandIdIsRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "PlayerCannotInjectSystemCommands",
+          "result": "Passed"
+        },
+        {
+          "name": "UnknownPlayerCannotControl",
+          "result": "Passed"
+        },
+        {
+          "name": "StaleConnectionIsRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "OldRoundCommandIsRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "HostCannotCompletePreparation",
+          "result": "Passed"
+        },
+        {
+          "name": "PreparationStartsExactlyOnce",
+          "result": "Passed"
+        },
+        {
+          "name": "CancelPreparationClearsRound",
+          "result": "Passed"
+        },
+        {
+          "name": "LatePreparationCannotStartCancelledRound",
+          "result": "Passed"
+        },
+        {
+          "name": "ResourceFailureDuringPreparationReturnsToLobby",
+          "result": "Passed"
+        },
+        {
+          "name": "PauseAndHostResumeAdvancePhase",
+          "result": "Passed"
+        },
+        {
+          "name": "PlayerCanPauseButCannotResume",
+          "result": "Passed"
+        },
+        {
+          "name": "DuplicatePauseDoesNotReenterState",
+          "result": "Passed"
+        },
+        {
+          "name": "NewPauseWhilePausedIsRejected",
+          "result": "Passed"
+        },
+        {
+          "name": "PlayerCanStartWhenEveryoneReady",
+          "result": "Passed"
+        },
+        {
+          "name": "PlayerCannotEndEveryoneRound",
+          "result": "Passed"
+        },
+        {
+          "name": "TwoPlayerDisconnectDoesNotStopRound",
+          "result": "Passed"
+        },
+        {
+          "name": "LastPlayerDisconnectAbortsRound",
+          "result": "Passed"
+        },
+        {
+          "name": "DisconnectWhileReadyCancelsPreparation",
+          "result": "Passed"
+        },
+        {
+          "name": "LateJoinerIsNotParticipant",
+          "result": "Passed"
+        },
+        {
+          "name": "ReconnectionDoesNotRestoreRoundEligibility",
+          "result": "Passed"
+        },
+        {
+          "name": "OwnLeaveKeepsOtherPlayerPlaying",
+          "result": "Passed"
+        },
+        {
+          "name": "PausedLastPlayerLeaveAbortsRound",
+          "result": "Passed"
+        },
+        {
+          "name": "FinishCreatesCompletedFlowResult",
+          "result": "Passed"
+        },
+        {
+          "name": "ManualEndCreatesAbortedResult",
+          "result": "Passed"
+        },
+        {
+          "name": "ResultSnapshotSurvivesLaterDisconnect",
+          "result": "Passed"
+        },
+        {
+          "name": "NewRoundUsesNewIdAndFreshReadyState",
+          "result": "Passed"
+        },
+        {
+          "name": "FaultRecoversWithoutResumingOldRound",
+          "result": "Passed"
+        },
+        {
+          "name": "DuplicateDeviceDoesNotDuplicatePlayer",
+          "result": "Passed"
+        },
+        {
+          "name": "CapacityBlocksFifthActivePlayer",
+          "result": "Passed"
+        },
+        {
+          "name": "CapacityAlsoBlocksReconnectAsFifthPlayer",
+          "result": "Passed"
+        },
+        {
+          "name": "SnapshotMutationsCannotChangeInternalParticipants",
+          "result": "Passed"
+        },
+        {
+          "name": "DisposeRemovesRoomSubscription",
+          "result": "Passed"
+        },
+        {
+          "name": "TenRoundsHaveExactlyTenStartTransitions",
+          "result": "Passed"
+        },
+        {
+          "name": "BootstrapSceneHasExactlyOneEntry",
+          "result": "Passed"
+        },
+        {
+          "name": "BuildScenesArePresentInCorrectOrder",
+          "result": "Passed"
+        },
+        {
+          "name": "ImuSampleUsesDeclaredIdentityAndUnits",
+          "result": "Passed"
+        },
+        {
+          "name": "MainSceneHasExactlyOneView",
+          "result": "Passed"
+        },
+        {
+          "name": "SampleChartHasUniqueOrderedKnownActions",
+          "result": "Passed"
+        }
+      ]
+    },
+    {
+      "name": "Unity Play Mode",
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "result": "Passed",
+      "forcedShutdownCleanup": false,
+      "cases": [
+        {
+          "name": "BootstrapLoadsMainAndKeepsSingleApp",
+          "result": "Passed"
+        },
+        {
+          "name": "ButtonsPlayRealAudioPauseAndNaturallySettle",
+          "result": "Passed"
+        },
+        {
+          "name": "FourPlayersScoreSeparatelyAndDnfDoesNotStopOthers",
+          "result": "Passed"
+        },
+        {
+          "name": "InvalidResourcesNeverBecomeReady",
+          "result": "Passed"
+        },
+        {
+          "name": "PauseDuringScheduledPrerollResumesWithoutSkipping",
+          "result": "Passed"
+        },
+        {
+          "name": "SongSelectionResetsReadyAndLoadsDifferentAudio",
+          "result": "Passed"
+        },
+        {
+          "name": "ViewReloadDoesNotDuplicateAppOrCommands",
+          "result": "Passed"
+        }
+      ]
+    },
+    {
+      "name": "Unity Visual",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "result": "Passed",
+      "forcedShutdownCleanup": false,
+      "cases": [
+        {
+          "name": "CapturePagesAtReferenceAndSmallResolution",
+          "result": "Passed"
+        }
+      ]
+    }
+  ],
+  "build": {
+    "target": "Windows x64 Mono Development",
+    "path": "Builds/Windows/MotionBeatPC.exe",
+    "success": true,
+    "exeSha256": "fa01ccdbaa5f74c777609235b99ba8988285b2bf0754445e85bba268b2e61eb7",
+    "runtimeAssemblySha256": "67dd1960eedc7bd81e0d2b6bf2e3894d3f15d3346f7ad38009e313f89aca551a",
+    "songResourcesMatchSource": true
+  },
+  "pending": [
+    "C/D/E interface agreement and formal scoring",
+    "Real BLE and IMU gesture recognition",
+    "Target hardware perceived audio latency and multi-key testing",
+    "History persistence"
+  ]
+}
