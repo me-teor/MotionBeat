@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://motionbeat.local/schema/chart.v1.json",
+  "title": "MotionBeat chart.v1",
+  "description": "公开谱面契约。数组必须按 time 严格递增，加载器还需额外校验顺序。",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["time", "action"],
+    "properties": {
+      "time": {
+        "type": "number",
+        "minimum": 0,
+        "description": "从歌曲起点开始计算的绝对时间，单位秒。"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "UP",
+          "DOWN",
+          "LEFT",
+          "RIGHT",
+          "CIRCLE_CW",
+          "CIRCLE_CCW"
+        ]
+      }
+    }
+  }
+}
