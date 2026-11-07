@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <DefineConstants>UNITY_EDITOR;UNITY_STANDALONE_WIN;UNITY_2022_3</DefineConstants>
+    <RestoreConfigFile>$(MSBuildThisFileDirectory)../CoreChecks/NuGet.Config</RestoreConfigFile>
+    <NuGetAudit>false</NuGetAudit>
+    <UnityData Condition="'$(UnityData)' == ''">C:/Program Files/Unity/Hub/Editor/2022.3.62f3c1/Editor/Data</UnityData>
+    <UnityTemplate>$(UnityData)/Resources/PackageManager/ProjectTemplates/libcache/com.unity.template.2d-7.0.4/ScriptAssemblies</UnityTemplate>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/MotionBeat/Scripts/**/*.cs" />
+    <Compile Include="../../Assets/MotionBeat/Editor/**/*.cs" />
+    <Reference Include="$(UnityData)/Managed/UnityEngine/*.dll" Exclude="$(UnityData)/Managed/UnityEngine/UnityEngine.dll;$(UnityData)/Managed/UnityEngine/UnityEditor.dll" />
+    <Reference Include="UnityEngine.UI"><HintPath>$(UnityTemplate)/UnityEngine.UI.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

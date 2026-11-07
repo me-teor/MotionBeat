@@ -1,0 +1,15 @@
+{
+  "protocolVersion": 1,
+  "playerId": "P1",
+  "deviceId": "MOCK-001",
+  "connectionSessionId": "mock-session-001",
+  "sequence": 1,
+  "frameId": "frame-0001",
+  "sampleTimeMs": 123456,
+  "ax": 0.0,
+  "ay": 9.80665,
+  "az": 0.0,
+  "gx": 0.0,
+  "gy": 0.0,
+  "gz": 0.0
+}

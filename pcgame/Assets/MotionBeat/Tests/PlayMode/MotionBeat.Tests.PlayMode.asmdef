@@ -1,0 +1,5 @@
+{
+  "name": "MotionBeat.Tests.PlayMode",
+  "references": ["MotionBeat.Core", "MotionBeat.Game", "MotionBeat.Simulation", "MotionBeat.Runtime", "UnityEngine.UI"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

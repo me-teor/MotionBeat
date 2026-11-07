@@ -1,0 +1,39 @@
+{
+  "recordedUtc": "2026-10-28T06:16:35.009807+00:00",
+  "version": "0.3.0",
+  "scope": "Arcade UI redesign; gameplay rules unchanged",
+  "uiSourceSha256": "fb27e513a6d7a4db9cd47901556bf4bd899a9261cc46461979f5680e9674e664",
+  "unity": "2022.3.62f3c1",
+  "tests": [
+    {
+      "name": "Play Mode",
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "utc": "2026-10-28T06:11:54.0158211Z",
+      "forcedShutdownCleanup": false
+    },
+    {
+      "name": "Visual",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "utc": "2026-10-28T06:13:58.7342244Z",
+      "forcedShutdownCleanup": false
+    }
+  ],
+  "build": {
+    "success": true,
+    "path": "Builds/Windows/MotionBeatPC.exe",
+    "runtimeAssemblySha256": "791806e693faa4dac6fd83f3c0d81d78216bacef6817ba6142f3d1912f9777af"
+  },
+  "resolutions": [
+    "1600x900",
+    "1440x900",
+    "1280x720"
+  ],
+  "referencePages": [
+    "https://arcaea.lowiro.com/en",
+    "https://chunithm.sega.jp/play/"
+  ]
+}

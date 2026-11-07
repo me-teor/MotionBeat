@@ -1,0 +1,21 @@
+{
+  "status": "PROPOSED_NOT_CONFIRMED_BY_C",
+  "scoreConfigVersion": "proposal-v1",
+  "confidenceThreshold": 0.70,
+  "windowsMs": {"perfect": 50, "great": 100, "good": 180},
+  "points": {"Perfect": 1000, "Great": 700, "Good": 400, "Miss": 0},
+  "cases": [
+    {"deltaMs": 0, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Perfect"},
+    {"deltaMs": -50, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Perfect"},
+    {"deltaMs": 50, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Perfect"},
+    {"deltaMs": 51, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Great"},
+    {"deltaMs": 100, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Great"},
+    {"deltaMs": 101, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Good"},
+    {"deltaMs": -180, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Good"},
+    {"deltaMs": 180, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Good"},
+    {"deltaMs": 181, "target": "UP", "action": "UP", "confidence": 0.92, "expected": "Ignore"},
+    {"deltaMs": 0, "target": "UP", "action": "LEFT", "confidence": 0.92, "expected": "Ignore"},
+    {"deltaMs": 0, "target": "UP", "action": "UP", "confidence": 0.69, "expected": "Ignore"}
+  ],
+  "note": "Out-of-window events are ignored; an unmatched target becomes Miss only after its expiry deadline. These vectors are a handoff proposal; no scoring implementation is included in steps 1-3."
+}

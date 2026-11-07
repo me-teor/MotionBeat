@@ -1,0 +1,6 @@
+{
+  "name": "MotionBeat.Tests.Editor",
+  "references": ["MotionBeat.Core", "MotionBeat.Game", "MotionBeat.Simulation", "MotionBeat.Runtime", "MotionBeat.Editor", "UnityEngine.UI"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}

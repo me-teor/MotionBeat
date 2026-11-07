@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "songId": "01-pulse",
+  "chartId": "01-pulse-rotation-v2",
+  "title": "Pulse 起步练习",
+  "audioFile": "music.wav",
+  "audioHash": "b506e4ca3e03a4c5e4142597467073d99dbd3fd22a79753e5e3feeab87874dd2",
+  "difficulty": "Easy · 方向与旋转长音",
+  "offsetMs": 0,
+  "notes": [
+    {
+      "noteId": "n001",
+      "timeMs": 1500,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n002",
+      "timeMs": 2000,
+      "action": "UP",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n003",
+      "timeMs": 2500,
+      "action": "DOWN",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n004",
+      "timeMs": 3000,
+      "action": "RIGHT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n005",
+      "timeMs": 3500,
+      "action": "CIRCLE_CW",
+      "durationMs": 1500
+    },
+    {
+      "noteId": "n009",
+      "timeMs": 5500,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n010",
+      "timeMs": 6000,
+      "action": "UP",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n011",
+      "timeMs": 6500,
+      "action": "CIRCLE_CCW",
+      "durationMs": 1500
+    },
+    {
+      "noteId": "n015",
+      "timeMs": 8500,
+      "action": "DOWN",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n016",
+      "timeMs": 9000,
+      "action": "RIGHT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n017",
+      "timeMs": 9500,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n018",
+      "timeMs": 10000,
+      "action": "UP",
+      "durationMs": 0
+    }
+  ]
+}
