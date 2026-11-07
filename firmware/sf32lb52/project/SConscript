@@ -1,0 +1,27 @@
+import os
+from building import *
+
+cwd = GetCurrentDir()
+objs = []
+list = os.listdir(cwd)
+
+# Add SDK
+Import('SIFLI_SDK')
+objs.extend(SConscript(os.path.join(SIFLI_SDK, 'SConscript'), variant_dir="sifli_sdk", duplicate=0))
+
+# 52x 的 LCPU（蓝牙核）镜像头文件路径。
+# src/mb_lcpu_img.c 需要 sf32lb52_lcpu.h 里的 g_lcpu_bin 表；SDK 把该头文件放在
+# middleware/bluetooth/patch/sf32lb52/，而那个目录不在任何 SConscript 的编译列表里。
+# 必须在加载 src/SConscript 之前追加，否则 DefineGroup 取不到。
+lcpu_patch_dir = os.path.join(str(SIFLI_SDK), 'middleware/bluetooth/patch/sf32lb52')
+GetCurrentEnv().Append(CPPPATH=[lcpu_patch_dir])
+
+# Add application source code
+objs.extend(SConscript(cwd+'/../src/SConscript', variant_dir="src", duplicate=0))
+
+# Add LCPU patch（蓝牙控制器固件，运行时由 HCPU 搬入 LCPU 执行）
+# 写法与 SDK 蓝牙例程一致：该脚本内的 AddCustomImg("lcpu_patch", ...) 会把镜像
+# 挂进烧录列表（仅 SOC_SF32LB56X 生效，52x 走 src/mb_lcpu_img.c 那条路）。
+objs.extend(SConscript(os.path.join(SIFLI_SDK, 'example/rom_bin/lcpu_general_ble_img/SConscript'), variant_dir="lcpu_patch", duplicate=0))
+
+Return('objs')

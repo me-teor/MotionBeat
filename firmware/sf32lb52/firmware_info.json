@@ -1,0 +1,63 @@
+{
+  "firmware": {
+    "commit": "0d98656",
+    "branch": "master",
+    "build_date": "2026-11-07",
+    "binary_size_bytes": 486516,
+    "board": "sf32lb52-lchspi-ulp"
+  },
+  "sdk": {
+    "name": "SiFli-SDK",
+    "version": "v2.5.0",
+    "path": "/Users/dujinze/Software2/SiFli-SDK/main"
+  },
+  "imu": {
+    "model": "LSM6DSL",
+    "vendor": "STMicroelectronics",
+    "type": "6-axis IMU (accelerometer + gyroscope)",
+    "interface": "I2C/SPI (board-specific)"
+  },
+  "accelerometer": {
+    "unit": "int16 mg (milli-g, physical unit)",
+    "default_range_mg": 2000,
+    "supported_ranges_mg": [2000, 4000, 8000, 16000],
+    "sensitivity_mg_per_lsb": {
+      "2000": 0.061,
+      "4000": 0.122,
+      "8000": 0.244,
+      "16000": 0.488
+    },
+    "default_odr_hz": 104,
+    "configurable_odr_hz": [26, 104, 208, 416, 833, 1660],
+    "filter": "SDK default low-pass (no custom filter configured)",
+    "note": "SDK LSM6DSL driver performs LSB→mg conversion internally; BLE frame int16 values are physical mg regardless of range setting"
+  },
+  "gyroscope": {
+    "unit": "int16 × 0.1 dps (deci-degrees per second, physical unit)",
+    "range_dps": 2000,
+    "sensitivity_mdps_per_lsb": 70.0,
+    "conversion": "raw_mdps / 100 → int16 (±20000 max, fits in ±32767)",
+    "static_bias_dps": {
+      "gx": 1.0,
+      "gy": -3.1,
+      "gz": -1.05,
+      "sigma": 0.1,
+      "note": "Measured at rest, 2026-10-31"
+    }
+  },
+  "ble_protocol": {
+    "version": 1,
+    "frame_format": "See docs/protocol_v1.md",
+    "imu_sample_type": 1,
+    "imu_payload_bytes": 16,
+    "tx_char_uuid": "7d2c1001-4b65-4d42-8c10-48b5c93a0100",
+    "rx_char_uuid": "7d2c1002-4b65-4d42-8c10-48b5c93a0100",
+    "info_char_uuid": "7d2c1003-4b65-4d42-8c10-48b5c93a0100"
+  },
+  "range_profile_mapping": {
+    "0": {"range_mg": 2000, "label": "±2g (default)", "verified": true},
+    "1": {"range_mg": 4000, "label": "±4g (recommended by C)", "verified": true, "evidence": ["evidence/raw/ble_range4000_static.bin", "evidence/raw/ble_range4000_dynamic.bin"]},
+    "2": {"range_mg": 8000, "label": "±8g", "verified": false},
+    "3": {"range_mg": 16000, "label": "±16g", "verified": false}
+  }
+}
