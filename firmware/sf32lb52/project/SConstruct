@@ -1,7 +1,7 @@
 import os
 import rtconfig
 
-# Check SDK 
+# Check SDK
 SIFLI_SDK = os.getenv('SIFLI_SDK')
 if not SIFLI_SDK:
     print("Please run set_env.bat in root folder of SIFLI SDK to set environment.")
@@ -20,7 +20,7 @@ AddBootLoader(SIFLI_SDK,rtconfig.CHIP)
 SifliEnv()
 
 TARGET = rtconfig.OUTPUT_DIR + rtconfig.TARGET_NAME + '.' + rtconfig.TARGET_EXT
-   
+
 # Prepare building environment
 objs = PrepareBuilding(None)
 env = GetCurrentEnv()
