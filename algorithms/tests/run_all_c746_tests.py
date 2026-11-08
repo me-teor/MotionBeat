@@ -10,6 +10,7 @@ modules = [
     'algorithms.tests.test_annotation_contract',
     'algorithms.tests.test_sha256_interop',
     'algorithms.tests.test_run_validated_evaluation',
+    'algorithms.tests.test_gyro_bias',
 ]
 
 loader = unittest.TestLoader()
