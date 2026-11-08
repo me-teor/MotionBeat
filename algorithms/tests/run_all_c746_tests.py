@@ -11,6 +11,7 @@ modules = [
     'algorithms.tests.test_sha256_interop',
     'algorithms.tests.test_run_validated_evaluation',
     'algorithms.tests.test_gyro_bias',
+    'algorithms.tests.test_startup_warmup_filter',
 ]
 
 loader = unittest.TestLoader()
