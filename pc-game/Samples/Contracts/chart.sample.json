@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "songId": "demo_001",
+  "chartId": "demo_001_easy_v1",
+  "title": "MotionBeat Contract Sample",
+  "audioFile": "demo_001.ogg",
+  "audioHash": "PLACEHOLDER_NOT_A_REAL_AUDIO_HASH",
+  "difficulty": "easy",
+  "offsetMs": 0,
+  "notes": [
+    {"noteId": "n001", "timeMs": 1500, "action": "UP"},
+    {"noteId": "n002", "timeMs": 2300, "action": "LEFT"},
+    {"noteId": "n003", "timeMs": 3300, "action": "CIRCLE_CW"}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "version": "0.4.1",
+  "date": "2026-11-07",
+  "change": "Hide keyboard hints and default manual simulation controls",
+  "playMode": {
+    "forcedShutdownCleanup": false,
+    "failed": 0,
+    "passed": 10,
+    "total": 10,
+    "exitCode": 0,
+    "utc": "2026-11-07T05:09:03.1554311Z",
+    "task": "PlayTests"
+  },
+  "visual": {
+    "forcedShutdownCleanup": false,
+    "failed": 0,
+    "passed": 1,
+    "total": 1,
+    "exitCode": 0,
+    "utc": "2026-11-07T05:09:28.6759146Z",
+    "task": "VisualTests"
+  },
+  "renderedPages": 18,
+  "resolutions": [
+    "1600x900",
+    "1440x900",
+    "1280x720"
+  ],
+  "build": "Succeeded",
+  "runtimeSha256": "CD1AF0A29299EC98E50188C217550888BCCA9E8DB63B630A5369352C56B7280B",
+  "coreAndEditMode": "Not rerun: UI-only change; 0.4.0 reports retained",
+  "hardware": "Not connected: room/devices remain Mock; BLE and recognition integration pending"
+}

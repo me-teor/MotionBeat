@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RestoreConfigFile>$(MSBuildThisFileDirectory)NuGet.Config</RestoreConfigFile>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/MotionBeat/Scripts/Core/*.cs" />
+    <Compile Include="../../Assets/MotionBeat/Scripts/Game/*.cs" />
+    <Compile Include="../../Assets/MotionBeat/Scripts/Simulation/*.cs" />
+    <Compile Include="../../Assets/MotionBeat/Tests/Editor/FlowCases.cs" />
+    <Compile Include="../../Assets/MotionBeat/Tests/Editor/RhythmCases.cs" />
+    <Compile Include="../../Assets/MotionBeat/Tests/Editor/LongNoteCases.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,70 @@
+{
+  "recordedUtc": "2026-11-01T10:41:27.603678+00:00",
+  "version": "0.4.0",
+  "scope": "Per-player lanes and clockwise/counterclockwise holds",
+  "inputs": {
+    "P1": {
+      "tap": "arrows",
+      "clockwise": "Q",
+      "counterclockwise": "E"
+    },
+    "P2": {
+      "tap": "WASD",
+      "clockwise": "R",
+      "counterclockwise": "Y"
+    },
+    "P3": {
+      "tap": "IJKL",
+      "clockwise": "U",
+      "counterclockwise": "O"
+    },
+    "P4": {
+      "tap": "numpad8246",
+      "clockwise": "numpad7",
+      "counterclockwise": "numpad9"
+    }
+  },
+  "core": {
+    "passed": 140,
+    "failed": 0
+  },
+  "unity": [
+    {
+      "name": "Edit Mode",
+      "passed": 145,
+      "failed": 0,
+      "utc": "2026-11-01T10:39:32.0591370Z",
+      "forcedShutdownCleanup": true
+    },
+    {
+      "name": "Play Mode",
+      "passed": 10,
+      "failed": 0,
+      "utc": "2026-11-01T10:40:11.6716165Z",
+      "forcedShutdownCleanup": false
+    },
+    {
+      "name": "Visual",
+      "passed": 1,
+      "failed": 0,
+      "utc": "2026-11-01T10:40:39.4585858Z",
+      "forcedShutdownCleanup": false
+    }
+  ],
+  "sourceSha256": "05c20bfa5b04ed9f17ef35e1b3376bd2feabe7119c28a929cc9f67d5852d897d",
+  "build": {
+    "success": true,
+    "path": "Builds/Windows/MotionBeatPC.exe",
+    "runtimeAssemblySha256": "1689230bb37e6b2732131a4f86751dc4f91061e9ef738d3bef9d1525075af642",
+    "resourcesMatchSource": true
+  },
+  "renderedResolutions": [
+    "1600x900",
+    "1440x900",
+    "1280x720"
+  ],
+  "pending": [
+    "C continuous rotation signals and approved scoring",
+    "Real BLE devices"
+  ]
+}
