@@ -12,6 +12,11 @@ modules = [
     'algorithms.tests.test_run_validated_evaluation',
     'algorithms.tests.test_gyro_bias',
     'algorithms.tests.test_startup_warmup_filter',
+    'algorithms.tests.test_dc_offline_adapter',
+    'algorithms.tests.test_dc_offline_adapter_r1',
+    'algorithms.tests.test_dc_offline_adapter_r2',
+    'algorithms.tests.test_dc_offline_adapter_r3_fixes',
+    'algorithms.tests.test_dc_offline_adapter_r4_fixes',
 ]
 
 loader = unittest.TestLoader()
@@ -32,4 +37,5 @@ print(f"\nSuccess: {result.wasSuccessful()}")
 print(f"Tests run: {result.testsRun}")
 print(f"Failures: {len(result.failures)}")
 print(f"Errors: {len(result.errors)}")
+print(f"Skipped: {len(result.skipped)}")
 sys.exit(0 if result.wasSuccessful() else 1)

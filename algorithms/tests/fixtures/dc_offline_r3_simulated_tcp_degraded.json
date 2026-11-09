@@ -1,0 +1,1785 @@
+{
+  "validation_scope": "offline_software_only",
+  "real_hardware": false,
+  "provenance": "Unmodified D DeviceManager/BridgeServer TCP output; virtual-watch fixture with B degraded boot marker",
+  "source_commit": "e8d5009e443e8836d2b81e589a7581b08d5996c3",
+  "source_record_sha256": "1824a8cb96b8c3daa637f6cf4d6e9d59d9aab463724b76172b4dc87e1f08fe29",
+  "messages": [
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "bridge.hello",
+      "data": {
+        "simulated": true,
+        "server_ms": 19267671.0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-1",
+      "method": "controller.attach",
+      "params": {
+        "controller_id": "r3-independent-software"
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-1",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-1",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "controller_id": "r3-independent-software",
+        "devices": []
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-2",
+      "method": "state.snapshot",
+      "params": {
+        "revision": 0,
+        "game": {
+          "round_id": 0,
+          "play_epoch": 0,
+          "state": "LOBBY"
+        },
+        "players": []
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-2",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-2",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "revision": 0,
+        "applied": true,
+        "errors": []
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-3",
+      "method": "scan.start",
+      "params": {
+        "seconds": 0.02
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-3",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "device.found",
+      "data": {
+        "discovery_id": "scan-999d0f35dea6-001",
+        "address": "SIM:000000000001",
+        "name": "MotionBeat Simulator 1",
+        "rssi": -40
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "device.found",
+      "data": {
+        "discovery_id": "scan-999d0f35dea6-002",
+        "address": "SIM:000000000002",
+        "name": "MotionBeat Simulator 2",
+        "rssi": -40
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-3",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "devices": [
+          {
+            "discovery_id": "scan-999d0f35dea6-001",
+            "address": "SIM:000000000001",
+            "name": "MotionBeat Simulator 1",
+            "rssi": -40
+          },
+          {
+            "discovery_id": "scan-999d0f35dea6-002",
+            "address": "SIM:000000000002",
+            "name": "MotionBeat Simulator 2",
+            "rssi": -40
+          }
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-4",
+      "method": "device.connect",
+      "params": {
+        "discovery_id": "scan-999d0f35dea6-001"
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-4",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "device.sync",
+      "data": {
+        "device_id": "0000000000000001",
+        "quality": "GOOD",
+        "rtt_ms": 0.0,
+        "offset_ms": -19262671.0,
+        "measured_pc_ms": 19267687.0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "device.ready",
+      "data": {
+        "device_id": "0000000000000001",
+        "name": "MotionBeat Simulator 1",
+        "connection_gen": 1,
+        "boot_id": 1,
+        "ready": true,
+        "closed": false,
+        "player_id": 0,
+        "state_applied": true,
+        "offline_since_ms": 0,
+        "sync": {
+          "quality": "GOOD",
+          "rtt_ms": 0.0,
+          "offset_ms": -19262671.0,
+          "measured_pc_ms": 19267687.0
+        },
+        "accepted_samples": 0,
+        "rejected_samples": 0,
+        "data_gaps": 0,
+        "latency_samples": 0,
+        "latency_p95_ms": 0,
+        "invalid_frames": 0,
+        "dropped_frames": 0,
+        "sequence_missing": 0,
+        "recovered": false,
+        "offline_duration_ms": 0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-4",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "device_id": "0000000000000001",
+        "name": "MotionBeat Simulator 1",
+        "connection_gen": 1,
+        "boot_id": 1,
+        "ready": true,
+        "closed": false,
+        "player_id": 0,
+        "state_applied": true,
+        "offline_since_ms": 0,
+        "sync": {
+          "quality": "GOOD",
+          "rtt_ms": 0.0,
+          "offset_ms": -19262671.0,
+          "measured_pc_ms": 19267687.0
+        },
+        "accepted_samples": 0,
+        "rejected_samples": 0,
+        "data_gaps": 0,
+        "latency_samples": 0,
+        "latency_p95_ms": 0,
+        "invalid_frames": 0,
+        "dropped_frames": 0,
+        "sequence_missing": 0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-5",
+      "method": "device.configure",
+      "params": {
+        "device_id": "0000000000000001",
+        "sample_hz": 80,
+        "mode": "RAW_IMU",
+        "range_profile": 0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-5",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "data.gap",
+      "data": {
+        "device_id": "0000000000000001",
+        "reason": "configuration changed"
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-5",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "device_id": "0000000000000001",
+        "configured": true
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-6",
+      "method": "device.connect",
+      "params": {
+        "discovery_id": "scan-999d0f35dea6-002"
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-6",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "device.sync",
+      "data": {
+        "device_id": "0000000000000002",
+        "quality": "GOOD",
+        "rtt_ms": 0.0,
+        "offset_ms": -19257671.0,
+        "measured_pc_ms": 19267687.0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "device.ready",
+      "data": {
+        "device_id": "0000000000000002",
+        "name": "MotionBeat Simulator 2",
+        "connection_gen": 1,
+        "boot_id": 2147483703,
+        "ready": true,
+        "closed": false,
+        "player_id": 0,
+        "state_applied": true,
+        "offline_since_ms": 0,
+        "sync": {
+          "quality": "GOOD",
+          "rtt_ms": 0.0,
+          "offset_ms": -19257671.0,
+          "measured_pc_ms": 19267687.0
+        },
+        "accepted_samples": 0,
+        "rejected_samples": 0,
+        "data_gaps": 0,
+        "latency_samples": 0,
+        "latency_p95_ms": 0,
+        "invalid_frames": 0,
+        "dropped_frames": 0,
+        "sequence_missing": 0,
+        "recovered": false,
+        "offline_duration_ms": 0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-6",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "device_id": "0000000000000002",
+        "name": "MotionBeat Simulator 2",
+        "connection_gen": 1,
+        "boot_id": 2147483703,
+        "ready": true,
+        "closed": false,
+        "player_id": 0,
+        "state_applied": true,
+        "offline_since_ms": 0,
+        "sync": {
+          "quality": "GOOD",
+          "rtt_ms": 0.0,
+          "offset_ms": -19257671.0,
+          "measured_pc_ms": 19267687.0
+        },
+        "accepted_samples": 0,
+        "rejected_samples": 0,
+        "data_gaps": 0,
+        "latency_samples": 0,
+        "latency_p95_ms": 0,
+        "invalid_frames": 0,
+        "dropped_frames": 0,
+        "sequence_missing": 0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-7",
+      "method": "device.configure",
+      "params": {
+        "device_id": "0000000000000002",
+        "sample_hz": 80,
+        "mode": "RAW_IMU",
+        "range_profile": 0
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-7",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "data.gap",
+      "data": {
+        "device_id": "0000000000000002",
+        "reason": "configuration changed"
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-7",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "device_id": "0000000000000002",
+        "configured": true
+      }
+    },
+    {
+      "v": 1,
+      "kind": "request",
+      "id": "r3-8",
+      "method": "state.snapshot",
+      "params": {
+        "revision": 1,
+        "game": {
+          "round_id": 19,
+          "play_epoch": 2,
+          "state": "PLAYING"
+        },
+        "players": [
+          {
+            "device_id": "0000000000000001",
+            "player_id": 1,
+            "joined": true,
+            "participation": "ACTIVE"
+          },
+          {
+            "device_id": "0000000000000002",
+            "player_id": 2,
+            "joined": true,
+            "participation": "ACTIVE"
+          }
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-8",
+      "stage": "accepted"
+    },
+    {
+      "v": 1,
+      "kind": "response",
+      "id": "r3-8",
+      "stage": "result",
+      "ok": true,
+      "result": {
+        "revision": 1,
+        "applied": true,
+        "errors": []
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 13,
+        "device_ms": 5063,
+        "pc_ms": 19267734.0,
+        "received_pc_ms": 19267734.0,
+        "player_id": 1,
+        "acc_mg": [
+          274,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -7.2,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 13,
+        "device_ms": 10063,
+        "pc_ms": 19267734.0,
+        "received_pc_ms": 19267734.0,
+        "player_id": 2,
+        "acc_mg": [
+          -96,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.7,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 14,
+        "device_ms": 5079,
+        "pc_ms": 19267750.0,
+        "received_pc_ms": 19267750.0,
+        "player_id": 1,
+        "acc_mg": [
+          255,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -7.6,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 14,
+        "device_ms": 10079,
+        "pc_ms": 19267750.0,
+        "received_pc_ms": 19267750.0,
+        "player_id": 2,
+        "acc_mg": [
+          -121,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.5,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 15,
+        "device_ms": 5094,
+        "pc_ms": 19267765.0,
+        "received_pc_ms": 19267765.0,
+        "player_id": 1,
+        "acc_mg": [
+          236,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 15,
+        "device_ms": 10094,
+        "pc_ms": 19267765.0,
+        "received_pc_ms": 19267765.0,
+        "player_id": 2,
+        "acc_mg": [
+          -143,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 16,
+        "device_ms": 10110,
+        "pc_ms": 19267781.0,
+        "received_pc_ms": 19267781.0,
+        "player_id": 2,
+        "acc_mg": [
+          -167,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 16,
+        "device_ms": 5110,
+        "pc_ms": 19267781.0,
+        "received_pc_ms": 19267781.0,
+        "player_id": 1,
+        "acc_mg": [
+          215,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 17,
+        "device_ms": 10125,
+        "pc_ms": 19267796.0,
+        "received_pc_ms": 19267796.0,
+        "player_id": 2,
+        "acc_mg": [
+          -188,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.8,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 17,
+        "device_ms": 5125,
+        "pc_ms": 19267796.0,
+        "received_pc_ms": 19267796.0,
+        "player_id": 1,
+        "acc_mg": [
+          194,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.7,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 18,
+        "device_ms": 10141,
+        "pc_ms": 19267812.0,
+        "received_pc_ms": 19267812.0,
+        "player_id": 2,
+        "acc_mg": [
+          -210,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 18,
+        "device_ms": 5141,
+        "pc_ms": 19267812.0,
+        "received_pc_ms": 19267812.0,
+        "player_id": 1,
+        "acc_mg": [
+          172,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 19,
+        "device_ms": 10157,
+        "pc_ms": 19267828.0,
+        "received_pc_ms": 19267828.0,
+        "player_id": 2,
+        "acc_mg": [
+          -232,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.1,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 19,
+        "device_ms": 5157,
+        "pc_ms": 19267828.0,
+        "received_pc_ms": 19267828.0,
+        "player_id": 1,
+        "acc_mg": [
+          148,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.2,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 20,
+        "device_ms": 10172,
+        "pc_ms": 19267843.0,
+        "received_pc_ms": 19267843.0,
+        "player_id": 2,
+        "acc_mg": [
+          -251,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -7.7,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 20,
+        "device_ms": 5172,
+        "pc_ms": 19267843.0,
+        "received_pc_ms": 19267843.0,
+        "player_id": 1,
+        "acc_mg": [
+          126,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 21,
+        "device_ms": 10188,
+        "pc_ms": 19267859.0,
+        "received_pc_ms": 19267859.0,
+        "player_id": 2,
+        "acc_mg": [
+          -270,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -7.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 21,
+        "device_ms": 5188,
+        "pc_ms": 19267859.0,
+        "received_pc_ms": 19267859.0,
+        "player_id": 1,
+        "acc_mg": [
+          101,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.6,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 22,
+        "device_ms": 10204,
+        "pc_ms": 19267875.0,
+        "received_pc_ms": 19267875.0,
+        "player_id": 2,
+        "acc_mg": [
+          -289,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -6.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 22,
+        "device_ms": 5204,
+        "pc_ms": 19267875.0,
+        "received_pc_ms": 19267875.0,
+        "player_id": 1,
+        "acc_mg": [
+          76,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.8,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 23,
+        "device_ms": 10219,
+        "pc_ms": 19267890.0,
+        "received_pc_ms": 19267890.0,
+        "player_id": 2,
+        "acc_mg": [
+          -305,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -6.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 23,
+        "device_ms": 5219,
+        "pc_ms": 19267890.0,
+        "received_pc_ms": 19267890.0,
+        "player_id": 1,
+        "acc_mg": [
+          52,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 24,
+        "device_ms": 10235,
+        "pc_ms": 19267906.0,
+        "received_pc_ms": 19267906.0,
+        "player_id": 2,
+        "acc_mg": [
+          -320,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -5.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 24,
+        "device_ms": 5235,
+        "pc_ms": 19267906.0,
+        "received_pc_ms": 19267906.0,
+        "player_id": 1,
+        "acc_mg": [
+          27,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 25,
+        "device_ms": 10250,
+        "pc_ms": 19267921.0,
+        "received_pc_ms": 19267921.0,
+        "player_id": 2,
+        "acc_mg": [
+          -334,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -5.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 25,
+        "device_ms": 5250,
+        "pc_ms": 19267921.0,
+        "received_pc_ms": 19267921.0,
+        "player_id": 1,
+        "acc_mg": [
+          3,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 26,
+        "device_ms": 10266,
+        "pc_ms": 19267937.0,
+        "received_pc_ms": 19267937.0,
+        "player_id": 2,
+        "acc_mg": [
+          -348,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -4.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 26,
+        "device_ms": 5266,
+        "pc_ms": 19267937.0,
+        "received_pc_ms": 19267937.0,
+        "player_id": 1,
+        "acc_mg": [
+          -22,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 27,
+        "device_ms": 10282,
+        "pc_ms": 19267953.0,
+        "received_pc_ms": 19267953.0,
+        "player_id": 2,
+        "acc_mg": [
+          -359,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -4.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 27,
+        "device_ms": 5282,
+        "pc_ms": 19267953.0,
+        "received_pc_ms": 19267953.0,
+        "player_id": 1,
+        "acc_mg": [
+          -47,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 28,
+        "device_ms": 10297,
+        "pc_ms": 19267968.0,
+        "received_pc_ms": 19267968.0,
+        "player_id": 2,
+        "acc_mg": [
+          -369,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -3.8,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 28,
+        "device_ms": 5297,
+        "pc_ms": 19267968.0,
+        "received_pc_ms": 19267968.0,
+        "player_id": 1,
+        "acc_mg": [
+          -71,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.8,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 29,
+        "device_ms": 10329,
+        "pc_ms": 19268000.0,
+        "received_pc_ms": 19268000.0,
+        "player_id": 2,
+        "acc_mg": [
+          -386,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -2.6,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 29,
+        "device_ms": 5329,
+        "pc_ms": 19268000.0,
+        "received_pc_ms": 19268000.0,
+        "player_id": 1,
+        "acc_mg": [
+          -121,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.5,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 30,
+        "device_ms": 10344,
+        "pc_ms": 19268015.0,
+        "received_pc_ms": 19268015.0,
+        "player_id": 2,
+        "acc_mg": [
+          -391,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -2.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 30,
+        "device_ms": 5344,
+        "pc_ms": 19268015.0,
+        "received_pc_ms": 19268015.0,
+        "player_id": 1,
+        "acc_mg": [
+          -143,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 31,
+        "device_ms": 10360,
+        "pc_ms": 19268031.0,
+        "received_pc_ms": 19268031.0,
+        "player_id": 2,
+        "acc_mg": [
+          -396,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -1.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 31,
+        "device_ms": 5360,
+        "pc_ms": 19268031.0,
+        "received_pc_ms": 19268031.0,
+        "player_id": 1,
+        "acc_mg": [
+          -167,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -9.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 32,
+        "device_ms": 10375,
+        "pc_ms": 19268046.0,
+        "received_pc_ms": 19268046.0,
+        "player_id": 2,
+        "acc_mg": [
+          -398,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -0.7,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 32,
+        "device_ms": 5375,
+        "pc_ms": 19268046.0,
+        "received_pc_ms": 19268046.0,
+        "player_id": 1,
+        "acc_mg": [
+          -188,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.8,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 33,
+        "device_ms": 10391,
+        "pc_ms": 19268062.0,
+        "received_pc_ms": 19268062.0,
+        "player_id": 2,
+        "acc_mg": [
+          -399,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -0.1,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 33,
+        "device_ms": 5391,
+        "pc_ms": 19268062.0,
+        "received_pc_ms": 19268062.0,
+        "player_id": 1,
+        "acc_mg": [
+          -210,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 34,
+        "device_ms": 10407,
+        "pc_ms": 19268078.0,
+        "received_pc_ms": 19268078.0,
+        "player_id": 2,
+        "acc_mg": [
+          -399,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          0.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 34,
+        "device_ms": 5407,
+        "pc_ms": 19268078.0,
+        "received_pc_ms": 19268078.0,
+        "player_id": 1,
+        "acc_mg": [
+          -232,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -8.1,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 35,
+        "device_ms": 10438,
+        "pc_ms": 19268109.0,
+        "received_pc_ms": 19268109.0,
+        "player_id": 2,
+        "acc_mg": [
+          -394,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          1.7,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 35,
+        "device_ms": 5438,
+        "pc_ms": 19268109.0,
+        "received_pc_ms": 19268109.0,
+        "player_id": 1,
+        "acc_mg": [
+          -270,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -7.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 36,
+        "device_ms": 10454,
+        "pc_ms": 19268125.0,
+        "received_pc_ms": 19268125.0,
+        "player_id": 2,
+        "acc_mg": [
+          -388,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          2.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 36,
+        "device_ms": 5454,
+        "pc_ms": 19268125.0,
+        "received_pc_ms": 19268125.0,
+        "player_id": 1,
+        "acc_mg": [
+          -289,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -6.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 37,
+        "device_ms": 10469,
+        "pc_ms": 19268140.0,
+        "received_pc_ms": 19268140.0,
+        "player_id": 2,
+        "acc_mg": [
+          -382,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          2.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 37,
+        "device_ms": 5469,
+        "pc_ms": 19268140.0,
+        "received_pc_ms": 19268140.0,
+        "player_id": 1,
+        "acc_mg": [
+          -305,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -6.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 38,
+        "device_ms": 10485,
+        "pc_ms": 19268156.0,
+        "received_pc_ms": 19268156.0,
+        "player_id": 2,
+        "acc_mg": [
+          -374,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          3.5,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 38,
+        "device_ms": 5485,
+        "pc_ms": 19268156.0,
+        "received_pc_ms": 19268156.0,
+        "player_id": 1,
+        "acc_mg": [
+          -320,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -5.9,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 39,
+        "device_ms": 10500,
+        "pc_ms": 19268171.0,
+        "received_pc_ms": 19268171.0,
+        "player_id": 2,
+        "acc_mg": [
+          -365,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          4.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 39,
+        "device_ms": 5500,
+        "pc_ms": 19268171.0,
+        "received_pc_ms": 19268171.0,
+        "player_id": 1,
+        "acc_mg": [
+          -334,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -5.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000002",
+        "connection_gen": 1,
+        "seq": 40,
+        "device_ms": 10532,
+        "pc_ms": 19268203.0,
+        "received_pc_ms": 19268203.0,
+        "player_id": 2,
+        "acc_mg": [
+          -341,
+          20,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          5.2,
+          0.0
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "kind": "event",
+      "name": "imu.sample",
+      "data": {
+        "device_id": "0000000000000001",
+        "connection_gen": 1,
+        "seq": 40,
+        "device_ms": 5532,
+        "pc_ms": 19268203.0,
+        "received_pc_ms": 19268203.0,
+        "player_id": 1,
+        "acc_mg": [
+          -359,
+          10,
+          1000
+        ],
+        "gyro_dps": [
+          0.0,
+          -4.3,
+          0.0
+        ]
+      }
+    }
+  ]
+}
