@@ -1,0 +1,10 @@
+{
+  "horizontal_axis": 2,
+  "vertical_axis": 1,
+  "horizontal_sign": -1.0,
+  "vertical_sign": -1.0,
+  "wearing_pose": "wrist_left",
+  "calibration_session_id": "gesture-01",
+  "calibration_source": "real_hw",
+  "note": "左手持板、屏幕朝掌心、充电口朝下；40 次真机动作验证"
+}

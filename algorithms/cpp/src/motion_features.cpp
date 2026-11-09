@@ -69,6 +69,24 @@ void MotionFeatureExtractor::update_accumulator(
         }
     }
     acc.sum += static_cast<double>(value);
+
+    // Early window: the first kDirectionWindow samples.
+    if (acc.early_n < kDirectionWindow) {
+        acc.early_sum += value;
+        ++acc.early_n;
+    }
+    // Late window: a fixed-size ring of the most recent samples.
+    if (acc.ring_n < kDirectionWindow) {
+        acc.ring[acc.ring_pos] = value;
+        acc.late_sum += value;
+        acc.ring_pos = (acc.ring_pos + 1U) % kDirectionWindow;
+        ++acc.ring_n;
+    } else {
+        acc.late_sum -= acc.ring[acc.ring_pos];
+        acc.ring[acc.ring_pos] = value;
+        acc.late_sum += value;
+        acc.ring_pos = (acc.ring_pos + 1U) % kDirectionWindow;
+    }
 }
 
 bool MotionFeatureExtractor::accumulate(
@@ -125,6 +143,12 @@ MotionFeatures MotionFeatureExtractor::extract() const noexcept {
         dst.min_timestamp_ms = src.min_ts;
         dst.max_timestamp_ms = src.max_ts;
         dst.peak_to_peak = src.max - src.min;
+        dst.early_mean = src.early_n > 0U
+            ? src.early_sum / static_cast<float>(src.early_n)
+            : dst.mean_value;
+        dst.late_mean = src.ring_n > 0U
+            ? src.late_sum / static_cast<float>(src.ring_n)
+            : dst.mean_value;
     }
     for (std::size_t i = 0; i < 3; ++i) {
         const Accumulator& src = gyro_[i];
@@ -137,6 +161,8 @@ MotionFeatures MotionFeatureExtractor::extract() const noexcept {
         dst.min_timestamp_ms = src.min_ts;
         dst.max_timestamp_ms = src.max_ts;
         dst.peak_to_peak = src.max - src.min;
+        dst.early_mean = dst.mean_value;
+        dst.late_mean = dst.mean_value;
     }
     return f;
 }

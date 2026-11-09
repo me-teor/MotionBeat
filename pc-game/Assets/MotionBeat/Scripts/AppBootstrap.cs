@@ -150,7 +150,7 @@ namespace MotionBeat.Runtime
                 else
                 {
                     Rhythm=new RhythmSession(Songs.Chart,Flow.RoundId,Flow.PhaseId,Flow.Snapshot().Participants,
-                        new ProposalScoringPolicy(),new ScoreConfig("proposal-v2-hold",50,100,180));
+                        new ProposalScoringPolicy(),new ScoreConfig("proposal-v2-hold"));
                     ClearVirtualHolds();
                     Music.Play(Songs.Clip);
                 }

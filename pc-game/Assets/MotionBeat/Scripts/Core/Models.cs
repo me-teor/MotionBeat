@@ -186,7 +186,7 @@ namespace MotionBeat.Core
         public int GoodMs { get; }
         public int LateAllowanceMs { get; }
         public float MinConfidence { get; }
-        public ScoreConfig(string version, int perfectMs = 50, int greatMs = 100, int goodMs = 180,
+        public ScoreConfig(string version, int perfectMs = 120, int greatMs = 220, int goodMs = 350,
             int lateAllowanceMs = 120, float minConfidence = 0.70f)
         {
             if (string.IsNullOrWhiteSpace(version) || perfectMs < 0 || greatMs <= perfectMs || goodMs <= greatMs ||

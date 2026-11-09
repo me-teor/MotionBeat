@@ -19,6 +19,10 @@ struct GravityModel {
     float magnitude_g = 1.0f;
 };
 
+// Number of samples used for the early/late averages. At 50 Hz this is
+// 120 ms, short enough for the shortest segments the segmenter emits.
+inline constexpr std::uint32_t kDirectionWindow = 6U;
+
 struct AxisFeature {
     float min_value = 0.0f;
     float max_value = 0.0f;
@@ -26,6 +30,11 @@ struct AxisFeature {
     std::uint64_t min_timestamp_ms = 0;
     std::uint64_t max_timestamp_ms = 0;
     float peak_to_peak = 0.0f;     // max - min
+    // Mean of the first / last kDirectionWindow samples. Their difference is
+    // the direction of travel and is far more stable on real wrist motion
+    // than the ordering of the min/max timestamps.
+    float early_mean = 0.0f;
+    float late_mean = 0.0f;
 };
 
 struct MotionFeatures {
@@ -71,6 +80,12 @@ private:
         std::uint64_t min_ts = 0;
         std::uint64_t max_ts = 0;
         bool initialized = false;
+        float early_sum = 0.0f;
+        std::uint32_t early_n = 0;
+        std::array<float, kDirectionWindow> ring{};
+        std::uint32_t ring_pos = 0;
+        std::uint32_t ring_n = 0;
+        float late_sum = 0.0f;
     };
 
     void update_accumulator(

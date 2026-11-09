@@ -247,6 +247,40 @@ class TcpTests(unittest.IsolatedAsyncioTestCase):
                 seen.add(msg["id"])
         self.assertEqual(seen, {"one", "two"})
 
+    async def test_scan_start_deadline_covers_scan_duration(self):
+        # 请求级 deadline 默认 0.2s；扫描类请求按其时长放宽，其它方法不放宽。
+        server = BridgeServer(test_config(request_timeout_s=.2))
+        await server.start()
+
+        async def slow_dispatch(method, params, connection, received_ms):
+            await asyncio.sleep(.4)
+            return {"slow": True}
+
+        server.dispatch = slow_dispatch
+        reader, writer = await asyncio.open_connection("127.0.0.1", server.port)
+        try:
+            await reader.readline()
+            writer.write(self.request("scan", "scan.start", {"seconds": .6}))
+            await writer.drain()
+            while True:
+                msg = json.loads(await asyncio.wait_for(reader.readline(), 5))
+                if msg.get("id") == "scan" and msg.get("stage") == "result":
+                    break
+            self.assertTrue(msg["ok"], msg)
+
+            writer.write(self.request("clock", "clock.sync", {"client_t1": 1}))
+            await writer.drain()
+            while True:
+                msg = json.loads(await asyncio.wait_for(reader.readline(), 5))
+                if msg.get("id") == "clock" and msg.get("stage") == "result":
+                    break
+            self.assertFalse(msg["ok"], msg)
+            self.assertEqual(msg["error"]["code"], "TIMEOUT")
+        finally:
+            writer.close()
+            await writer.wait_closed()
+            await server.close()
+
     async def test_second_controller_gets_busy(self):
         reader, writer = await asyncio.open_connection("127.0.0.1", self.server.port)
         response = json.loads(await reader.readline())
