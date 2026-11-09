@@ -30,6 +30,9 @@ class BridgeConfig:
     request_timeout_s: float = 5.0
     feedback_ttl_ms: int = 300
     log_path: str = "logs/bridge.jsonl"
+    # 手势识别服务（algorithms/cpp 的 gesture_service）。空表示不启用。
+    gesture_service: str = ""
+    gesture_coordinate_config: str = ""
 
     def __post_init__(self):
         if self.tcp_host != "127.0.0.1":

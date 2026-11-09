@@ -95,7 +95,10 @@ class ControllerConnection:
 class BridgeServer:
     def __init__(self, config=None, *, manager=None, radio=None, log=None):
         self.config = config or BridgeConfig()
-        self.manager = manager or DeviceManager(self.config, log=log)
+        self.manager = manager or DeviceManager(
+            self.config, log=log,
+            gesture_service=self.config.gesture_service,
+            gesture_coordinate_config=self.config.gesture_coordinate_config)
         self.manager.publish = self.publish
         self.radio = radio
         self._listener = None

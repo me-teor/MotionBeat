@@ -73,7 +73,8 @@ class ManagedDevice:
 
 
 class DeviceManager:
-    def __init__(self, config=None, *, scanner=None, client_factory=None, publish=None, log=None):
+    def __init__(self, config=None, *, scanner=None, client_factory=None, publish=None, log=None,
+                 gesture_service=None, gesture_coordinate_config=None):
         self.config = config or BridgeConfig()
         self.scanner = scanner or DeviceScanner()
         self.client_factory = client_factory
@@ -92,6 +93,9 @@ class DeviceManager:
         self.snapshot_revision = -1
         self._closed = False
         self._scan_task = None
+        self.gesture_service = gesture_service
+        self.gesture_coordinate_config = gesture_coordinate_config
+        self._links = {}
 
     def emit(self, name, data, critical=True):
         if self.log and critical:
@@ -469,6 +473,56 @@ class DeviceManager:
                 r.accepted_samples += 1
                 r.latencies.append(age)
                 self.emit(name, data, critical=False)
+                if name == "imu.sample":
+                    self._feed_gesture(r, data)
+
+    def _feed_gesture(self, r, data):
+        """把一个 IMU 样本转给该设备的手势服务；第一个样本到达时才启动子进程。"""
+        if not self.gesture_service:
+            return
+        key = r.device_id
+        link = self._links.get(key)
+        if link is None:
+            link = self._links[key] = self._make_link(r, data)
+            asyncio.create_task(link.start())
+        link.context = {"device_id": data["device_id"], "player_id": data.get("player_id", 0),
+                        "round_id": r.target.round_id, "play_epoch": r.target.play_epoch}
+        acc = [v / 1000.0 for v in data.get("acc_mg", (0, 0, 0))]
+        gyro = list(data.get("gyro_dps", (0.0, 0.0, 0.0)))
+        link.feed(data["device_id"], data["seq"], data["device_ms"], acc, gyro)
+
+    def _make_link(self, r, data):
+        from .gesture_link import GestureLink
+
+        def on_event(action, start_ms, end_ms, peak_ms, confidence):
+            ctx = self._links.get(r.device_id)
+            ctx = ctx.context if ctx else {}
+            self.emit("action.event", {
+                "device_id": ctx.get("device_id", r.device_id),
+                "connection_gen": r.generation,
+                "player_id": ctx.get("player_id", 0),
+                "round_id": ctx.get("round_id", 0),
+                "play_epoch": ctx.get("play_epoch", 0),
+                "event_id": peak_ms,
+                "action": action,
+                "confidence": max(0, min(100, int(round(confidence * 100)))),
+                "start_ms": start_ms,
+                "end_ms": end_ms,
+                "peak_ms": peak_ms,
+            }, critical=False)
+
+        return GestureLink(self.gesture_service, self.gesture_coordinate_config,
+                           on_event=on_event,
+                           log=(lambda name, **kw: self.log.write(name, **kw)) if self.log else None)
+
+    async def _close_gestures(self):
+        links = list(self._links.values())
+        self._links.clear()
+        for link in links:
+            try:
+                await link.close()
+            except Exception:
+                pass
 
     def _player_op(self, r, received):
         key = received.frame.seq
@@ -576,3 +630,4 @@ class DeviceManager:
         await self.stop_scan()
         await self.suspend()
         await asyncio.gather(*(self._stop(r) for r in self._records), return_exceptions=True)
+        await self._close_gestures()

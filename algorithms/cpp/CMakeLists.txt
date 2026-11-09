@@ -134,6 +134,13 @@ target_link_libraries(replay_tool
     PRIVATE motionbeat_algorithms
 )
 
+add_executable(gesture_service
+    src/gesture_service.cpp
+)
+target_link_libraries(gesture_service
+    PRIVATE motionbeat_algorithms
+)
+
 add_executable(motionbeat_coordinate_config_tests
     tests/test_coordinate_config_loader.cpp
 )
