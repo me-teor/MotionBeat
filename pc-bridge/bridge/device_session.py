@@ -98,7 +98,8 @@ class DeviceSession:
         try:
             self._client = factory(self.discovered.device, disconnected_callback=self._disconnected,
                                    timeout=self.operation_timeout)
-            await asyncio.wait_for(self._client.connect(), self.operation_timeout)
+            async with asyncio.timeout(self.operation_timeout):
+                await self._client.connect()
             self._check_link()
             service = self._client.services.get_service(SERVICE_UUID)
             if service is None:
@@ -111,9 +112,10 @@ class DeviceSession:
                 chars[uuid] = matching[0]
             self._tx, self._rx = chars[TX_UUID], chars[RX_UUID]
             self._accepting = True
-            await asyncio.wait_for(self._client.start_notify(self._tx, self._notified), self.operation_timeout)
-            raw = await asyncio.wait_for(
-                self._client.read_gatt_char(chars[INFO_UUID], use_cached=False), self.operation_timeout)
+            async with asyncio.timeout(self.operation_timeout):
+                await self._client.start_notify(self._tx, self._notified)
+            async with asyncio.timeout(self.operation_timeout):
+                raw = await self._client.read_gatt_char(chars[INFO_UUID], use_cached=False)
             frame = decode_frame(raw)
             if frame.message_type != MessageType.HELLO:
                 raise BleError("INFO must contain a HELLO frame")
@@ -224,8 +226,10 @@ class DeviceSession:
     async def _write(self, raw):
         async with self._write_lock:
             self._check_link()
-            await asyncio.wait_for(self._client.write_gatt_char(self._rx, raw, response=True),
-                                   self.operation_timeout)
+            # asyncio.timeout 而不是 wait_for：3.11 的 wait_for 在内层 awaitable
+            # 恰好已完成时会吞掉外层 CancelledError，导致「已取消的命令仍被下发」。
+            async with asyncio.timeout(self.operation_timeout):
+                await self._client.write_gatt_char(self._rx, raw, response=True)
 
     async def reply(self, ack: Ack):
         """ACK an upstream operation even while a downstream command awaits ACK."""
@@ -244,7 +248,8 @@ class DeviceSession:
             self._sync_pending = (sync_id, t1, future)
             try:
                 await self._write(raw)
-                received = await asyncio.wait_for(asyncio.shield(future), timeout or self.operation_timeout)
+                async with asyncio.timeout(timeout or self.operation_timeout):
+                    received = await asyncio.shield(future)
                 return t1, received
             finally:
                 self._sync_pending = None
@@ -278,7 +283,8 @@ class DeviceSession:
                         return None
                     self._check_link()
                     try:
-                        ack = await asyncio.wait_for(asyncio.shield(future), self.ack_timeout)
+                        async with asyncio.timeout(self.ack_timeout):
+                            ack = await asyncio.shield(future)
                     except TimeoutError:
                         self._check_link()
                         if attempt < self.max_retries:
@@ -308,6 +314,8 @@ class DeviceSession:
             self._sync_pending[2].set_exception(ConnectionLost("session closed during time sync"))
         errors = []
         if self._client is not None:
+            # 清理阶段仍用 wait_for：这里要的是「尽力而为地关掉」，让取消穿透到
+            # 一半的 close() 反而会留下半关的连接；操作路径见 _write/send。
             try:
                 if self._tx is not None and self._client.is_connected:
                     await asyncio.wait_for(self._client.stop_notify(self._tx), self.operation_timeout)

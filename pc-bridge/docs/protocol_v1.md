@@ -51,6 +51,9 @@ Python 帧格式为 `<BBHI12s`。ACK 不得设置 ACK_REQUIRED。固定帧无需
 
 加速度单位 mg；陀螺仪整数单位 0.1°/s。例如线上 `123` 表示 `12.3°/s`。Python 的 `gyro_deci_dps` 保留原始整数，`gyro_dps` 返回物理数值。`from_physical` 拒绝不能用 0.1 精确表示的输入，不静默舍入。轴向、佩戴方向及硬件量程仍需 B/C 确认。
 
+CONFIG 的 `sample_hz` 合法范围是 10..200（固件 `MB_SAMPLE_HZ_MIN`/`MB_SAMPLE_HZ_MAX`），超出范围设备回 `BAD_PAYLOAD`；PC 侧 `protocol.SAMPLE_HZ_RANGE` 与 `BridgeConfig` 同步在同范围拒收，不再把必定失败的 CONFIG 发上链路。
+
+
 `stream` 线上仅允许 0/1，Python 消息使用严格的 bool。`confidence` 为 0..100。JOIN 必须使用 round_id=0、play_epoch=0。SET_STATE 的 player_id=0 可表示尚未分配；是否允许某个状态或操作由 RoomManager 判定，不在 codec 内硬编码。
 
 ## 枚举

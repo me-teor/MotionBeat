@@ -25,10 +25,21 @@ internal static class Program
                 cases.Add(new { name = test.Name, passed = false, error = e.ToString() });
             }
         }
-        Directory.CreateDirectory("Artifacts");
-        File.WriteAllText("Artifacts/core-checks.json", JsonSerializer.Serialize(new
+        // 相对 CWD 写会跟着调用者的位置跑：在仓库根目录 `dotnet run --project ...` 时
+        // 会在根目录丢一个 Artifacts/。改成始终写回 pc-game/Artifacts/。
+        var artifacts = Path.Combine(ProjectRoot(), "Artifacts");
+        Directory.CreateDirectory(artifacts);
+        File.WriteAllText(Path.Combine(artifacts, "core-checks.json"), JsonSerializer.Serialize(new
         { passed, failed, utc = DateTime.UtcNow, cases }, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine("Core checks: " + passed + " passed, " + failed + " failed.");
         return failed == 0 ? 0 : 1;
+    }
+
+    private static string ProjectRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (Directory.Exists(Path.Combine(dir.FullName, "Assets", "MotionBeat")))
+                return dir.FullName;
+        return Directory.GetCurrentDirectory();
     }
 }

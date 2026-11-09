@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "motionbeat-algorithms"
+version = "0.1.0"
+description = "MotionBeat 动作识别/评分工具链：离线适配、标注契约、数据集清单与评测入口"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+]
+
+[project.optional-dependencies]
+# tools/annotate.py 是唯一需要 matplotlib 的入口，但它被 test_end_to_end 间接导入，
+# 所以跑测试要装 test 这个 extra。
+annotate = ["matplotlib"]
+test = ["pytest", "matplotlib"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["motionbeat_algorithms*"]
+
+[tool.pytest.ini_options]
+# 测试里有 `from algorithms.tests.test_dc_offline_adapter_r1 import ...` 这种
+# 跨文件复用，需要仓库根目录在 sys.path 上；用 `..` 而不是硬编码绝对路径。
+testpaths = ["tests"]
+pythonpath = ["..", "tools"]

@@ -14,6 +14,9 @@ from typing import TypeAlias
 PROTOCOL_VERSION = 1
 FRAME_SIZE = 20
 PAYLOAD_SIZE = 12
+# 固件 mb_proto.c 的 MB_SAMPLE_HZ_MIN/MAX：范围外设备会回 BAD_PAYLOAD，
+# 因此在 PC 侧就拒掉，避免把一定失败的 CONFIG 发上链路。
+SAMPLE_HZ_RANGE = (10, 200)
 _FRAME = struct.Struct("<BBHI12s")
 
 
@@ -337,7 +340,8 @@ def encode_payload(payload: Payload) -> bytes:
         values = (_u16(payload.sync_id, "sync_id"), _u32(payload.pc_t1, "pc_t1"),
                   _u32(payload.dev_t2, "dev_t2"))
     elif isinstance(payload, Config):
-        values = (_u16(payload.sample_hz, "sample_hz"), _enum(DataMode, payload.mode, "mode"),
+        values = (_integer(payload.sample_hz, "sample_hz", *SAMPLE_HZ_RANGE),
+                  _enum(DataMode, payload.mode, "mode"),
                   _integer(payload.range_profile, "range_profile", 0, 255))
     return _FORMATS[kind].pack(*values)
 

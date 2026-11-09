@@ -118,7 +118,14 @@ static rt_uint32_t get32(const rt_uint8_t *p)
 
 rt_uint32_t mb_proto_now_ms(void)
 {
-    return (rt_uint32_t)(rt_tick_get() * 1000 / RT_TICK_PER_SECOND);
+    /* rt_tick_get() 是 32 位，先乘 1000 会在 tick > 4294967（约 71.6 分钟）
+       处溢出回绕，让 BLE 帧头时钟跳回 0 并打断 PC 时间同步。
+       先升到 64 位再折算；与 main.c:mb_now_ms() 保持同一实现。 */
+    rt_tick_t tick = rt_tick_get();
+    rt_uint32_t hz = RT_TICK_PER_SECOND;
+    if (hz == 1000)
+        return (rt_uint32_t)tick;
+    return (rt_uint32_t)((rt_uint64_t)tick * 1000u / hz);
 }
 
 /* 填帧头并把载荷清零；seq 由调用方给，保证「发送时刻」才取号 */
