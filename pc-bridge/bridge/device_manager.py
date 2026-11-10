@@ -647,6 +647,14 @@ class DeviceManager:
             r.task.cancel()
             await asyncio.gather(r.task, return_exceptions=True)
         r.closed = True
+        # 断开时同步关闭该设备的手势服务：设备重连后数据时间会跳变，
+        # 沿用旧进程会让分割器停在旧状态里，表现为“有数据但再也不出动作”。
+        link = self._links.pop(r.device_id, None)
+        if link is not None:
+            try:
+                await link.close()
+            except Exception:
+                pass
 
     async def disconnect(self, identity):
         r = self.get(identity)
