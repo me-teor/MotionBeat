@@ -5,7 +5,7 @@
 输出，所以每次采集都要重新复位。本工具做三件事：复位、按行落盘、原样回显。
 
 用法：
-    python3 tools/mb_serial_log.py --seconds 20 --out evidence/raw/xxx.log
+    python3 tools/mb_serial_log.py --seconds 20 --out recordings/xxx.log
     python3 tools/mb_serial_log.py --seconds 60 --out ... &   # 后台跑，供 BLE 测试并发取证
 """
 

@@ -55,8 +55,13 @@ esac
 
 # 项目已被另一个 Unity 实例打开时，批处理会失败；先探测锁文件。
 if [[ -e "$PROJECT_ROOT/Temp/UnityLockfile" ]]; then
-  printf '工程已被 Unity 打开，请先关闭该编辑器再重试。\n' >&2
-  exit 1
+  # 崩溃或强杀会留下 0 字节的残留锁；只有确实有进程占用时才拒绝执行。
+  if pgrep -f "Unity.*-projectPath $PROJECT_ROOT" >/dev/null 2>&1; then
+    printf '工程已被 Unity 打开，请先关闭该编辑器再重试。\n' >&2
+    exit 1
+  fi
+  printf '清理残留锁文件（没有活动的 Unity 进程）\n'
+  rm -f "$PROJECT_ROOT/Temp/UnityLockfile"
 fi
 
 if [[ "$TASK" != "setup" && "$TASK" != "build" ]]; then

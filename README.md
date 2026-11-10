@@ -80,8 +80,18 @@ dotnet build Tools/UnityCompileChecks \
 ```bash
 python -m pip install -r tools/beatmap/requirements.txt   # 仅走 PCM 路径时只需 numpy
 python tools/beatmap/make_demo.py --out-dir work/beatmap-demo
+
+# 生成谱面（Part E 格式：事件为 {time(秒), action}）
 python tools/beatmap/beatmap_tool.py work/beatmap-demo/click_120bpm.wav \
-  --backend numpy-wav --bpm 120 --csv --c5-out targets.json
+  --backend numpy-wav --bpm 120 --out charts/song.json
+
+# 转换成游戏可加载的 chart.json（补 schemaVersion/noteId/timeMs/audioHash）
+python tools/beatmap/export_game_chart.py \
+  --beatmap charts/song.json \
+  --audio pc-game/Assets/StreamingAssets/Songs/01-pulse/music.wav \
+  --out-dir pc-game/Assets/StreamingAssets/Songs/03-pulse-auto \
+  --song-id 03-pulse-auto --title "Pulse 自动谱面"
+
 python -m unittest discover -s tools/beatmap -v
 ```
 

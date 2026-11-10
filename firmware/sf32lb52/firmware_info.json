@@ -9,7 +9,7 @@
   "sdk": {
     "name": "SiFli-SDK",
     "version": "v2.5.0",
-    "path": "/Users/dujinze/Software2/SiFli-SDK/main"
+    "path": "$SIFLI_SDK（本机路径不入库，见 README 的环境配置）"
   },
   "imu": {
     "model": "LSM6DSL",
@@ -56,7 +56,7 @@
   },
   "range_profile_mapping": {
     "0": {"range_mg": 2000, "label": "±2g (default)", "verified": true},
-    "1": {"range_mg": 4000, "label": "±4g (recommended by C)", "verified": true, "evidence": ["evidence/raw/ble_range4000_static.bin", "evidence/raw/ble_range4000_dynamic.bin"]},
+    "1": {"range_mg": 4000, "label": "±4g (recommended by C)", "verified": true, "evidence": ["algorithms/data/raw/ble_range4000_static.bin", "algorithms/data/raw/ble_range4000_dynamic.bin"]},
     "2": {"range_mg": 8000, "label": "±8g", "verified": false},
     "3": {"range_mg": 16000, "label": "±16g", "verified": false}
   }

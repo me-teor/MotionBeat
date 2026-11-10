@@ -1,7 +1,7 @@
 /*
  * MotionBeat 协议编解码与业务时序（B 侧实现）
  *
- * 规范：docs/protocol_v1.md
+ * 规范：pc-bridge/docs/protocol_v1.md
  *   - 帧固定 20 字节，小端，头 8 字节 + 载荷 12 字节，无长度字段无 CRC
  *   - ver_type 高 4 位版本(=1)、低 4 位类型
  *   - flags bit0 = ACK_REQUIRED，其余位必须为 0
