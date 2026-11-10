@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://motionbeat.local/schema/c5-targets.v1.json",
+  "title": "MotionBeat C5 BeatNote adapter payload",
+  "description": "歌曲绝对毫秒；expected_action 为 C++ 枚举拼写。需外部加载器转成 BeatNote，C5 当前不直接读此 JSON。",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["note_id", "target_time_ms", "expected_action"],
+    "properties": {
+      "note_id": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+      "target_time_ms": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+      "expected_action": {"type": "string", "enum": ["Up", "Down", "Left", "Right"]}
+    }
+  }
+}

@@ -51,3 +51,8 @@ python -m bridge listen --configure --sample-hz 50
 
 每次真机执行记录：固件 commit、SDK 版本、板卡型号、佩戴方向、
 测试步骤、预期结果与实际结果、原始数据路径。
+
+## Part E：音乐谱面专项
+
+- [谱面生成验收计划与本地记录](part-e-beatmap.md)
+- 自动化谱面测试已执行；真实设备、游戏加载与玩家体验仍待联调，不改变上述硬件测试状态。
