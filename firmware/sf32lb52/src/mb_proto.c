@@ -455,6 +455,11 @@ static int parse_down(const rt_uint8_t *f, rt_uint16_t len, mb_msg_t *m)
     case MB_T_HELLO:
     case MB_T_IMU_SAMPLE:
     case MB_T_ACTION_EVENT:
+    /* 下行 ACK 在 v1 里不被接受：本固件没有需要 PC 确认的上行消息
+       （PLAYER_OP 上报尚未实现，其余上行帧 flags 恒为 0），PC 侧的
+       DeviceSession.reply 因此不会被触发。将来实现手表按键上报时，
+       必须同时在这里接收 ACK 并配合重传，不能只改 PC 侧。
+       见 pc-bridge/docs/protocol_v1.md「ACK 方向（v1 现状）」。 */
     case MB_T_ACK:
     case MB_T_SYNC_RESP:
     case MB_T_STATUS:
