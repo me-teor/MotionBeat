@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using MotionBeat.Adapters;
+using MotionBeat.Communication;
 using MotionBeat.Core;
 using MotionBeat.Game;
 using MotionBeat.Simulation;
@@ -28,8 +30,26 @@ namespace MotionBeat.Runtime
         private bool initialized;
         private int gestureSequence;
         private readonly bool[,] virtualHeld = new bool[4, 2];
+        [Header("桥接输入")]
+        [SerializeField] private bool useBridgeInput = false;
+        [SerializeField] private string bridgeHost = "127.0.0.1";
+        [SerializeField] private int bridgePort = 17890;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { Instance = null; }
+        // 接入真实手环：桥接侧已完成手势识别，这里只负责把 action.event 交给 RhythmSession。
+        private void AttachBridgeInput()
+        {
+            var go = new GameObject("BridgeInput");
+            go.transform.SetParent(transform, false);
+            var connection = go.AddComponent<MotionBeatConnection>();
+            connection.Host = bridgeHost; connection.Port = bridgePort; connection.AutoConnect = true;
+            connection.ConnectionError += message => Log("桥接连接失败: " + message);
+            var input = go.AddComponent<BridgeActionInput>();
+            input.Connection = connection;
+            Log("桥接输入已启用: " + bridgeHost + ":" + bridgePort);
+        }
+
         public static AppBootstrap Ensure() => Instance != null ? Instance : new GameObject("MotionBeat App").AddComponent<AppBootstrap>();
         private void Awake()
         {
@@ -43,6 +63,7 @@ namespace MotionBeat.Runtime
             initialized = true; Application.targetFrameRate = 60;
             StartCoroutine(Songs.Reload(Path.Combine(Application.streamingAssetsPath,"Songs")));
             Log("玩家轨道练习 / 临时评分 proposal-v2-hold / 房间与设备为 Mock");
+            if (useBridgeInput) AttachBridgeInput();
         }
         public void ReloadSongs()
         {
