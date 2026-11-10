@@ -1,0 +1,44 @@
+name: Part E beatmap tests
+
+on:
+  pull_request:
+    paths:
+      - 'tools/beatmap/**'
+      - 'assets/beatmaps/**'
+      - '.github/workflows/beatmap-tests.yml'
+  push:
+    paths:
+      - 'tools/beatmap/**'
+      - 'assets/beatmaps/**'
+      - '.github/workflows/beatmap-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  beatmap:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        backend: [minimal, full]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: 'tools/beatmap/requirements*.txt'
+      - name: Install WAV-only dependencies
+        if: matrix.backend == 'minimal'
+        run: python -m pip install "numpy>=1.26,<3"
+      - name: Install full audio and schema dependencies
+        if: matrix.backend == 'full'
+        run: python -m pip install -r tools/beatmap/requirements-test.txt
+      - name: Run Part E tests
+        run: python -m unittest discover -s tools/beatmap -v
+      - name: Check syntax
+        run: python -m py_compile tools/beatmap/beatmap_tool.py tools/beatmap/make_demo.py
