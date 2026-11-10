@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://motionbeat.local/schema/chart.v1.json",
+  "title": "MotionBeat chart.v1",
+  "description": "四方向谱面；time 为歌曲绝对秒数，加载器须额外检查时间严格递增。",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "time",
+      "action"
+    ],
+    "properties": {
+      "time": {
+        "type": "number",
+        "minimum": 0,
+        "description": "从歌曲起点开始计算的绝对时间，单位秒。"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "UP",
+          "DOWN",
+          "LEFT",
+          "RIGHT"
+        ]
+      }
+    }
+  }
+}

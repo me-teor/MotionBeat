@@ -1,0 +1,866 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "MotionBeat Beat Map",
+    "version": "2.1.0",
+    "chart_contract": "chart.v1"
+  },
+  "source": {
+    "audio": "click_120bpm.wav",
+    "duration": 48.0,
+    "bpm": 120.0
+  },
+  "config": {
+    "difficulty": "normal",
+    "action_profile": "directional",
+    "seed": 7,
+    "fills": false,
+    "downbeat_phase": 0,
+    "phrase_beats": 8,
+    "bar_beats": 4,
+    "min_event_gap": 0.14,
+    "max_lateral_run": 4
+  },
+  "analysis": {
+    "backend": "numpy-wav",
+    "method": "manual-bpm/wav-fallback",
+    "sample_rate": 22050,
+    "beat_count": 96,
+    "bar_phase": 0
+  },
+  "sections": [
+    {
+      "label": "intro",
+      "label_zh": "前奏",
+      "start_phrase": "P01",
+      "end_phrase": "P01",
+      "start_time": 0.25,
+      "end_time": 4.25,
+      "energy": 0.0
+    },
+    {
+      "label": "build",
+      "label_zh": "推进",
+      "start_phrase": "P02",
+      "end_phrase": "P02",
+      "start_time": 4.25,
+      "end_time": 8.25,
+      "energy": 0.0989
+    },
+    {
+      "label": "chorus",
+      "label_zh": "副歌",
+      "start_phrase": "P03",
+      "end_phrase": "P03",
+      "start_time": 8.25,
+      "end_time": 12.25,
+      "energy": 0.7594
+    },
+    {
+      "label": "verse",
+      "label_zh": "主歌",
+      "start_phrase": "P04",
+      "end_phrase": "P04",
+      "start_time": 12.25,
+      "end_time": 16.25,
+      "energy": 0.3962
+    },
+    {
+      "label": "build",
+      "label_zh": "推进",
+      "start_phrase": "P05",
+      "end_phrase": "P05",
+      "start_time": 16.25,
+      "end_time": 20.25,
+      "energy": 0.3863
+    },
+    {
+      "label": "chorus",
+      "label_zh": "副歌",
+      "start_phrase": "P06",
+      "end_phrase": "P07",
+      "start_time": 20.25,
+      "end_time": 28.25,
+      "energy": 0.88
+    },
+    {
+      "label": "verse",
+      "label_zh": "主歌",
+      "start_phrase": "P08",
+      "end_phrase": "P08",
+      "start_time": 28.25,
+      "end_time": 32.25,
+      "energy": 0.3138
+    },
+    {
+      "label": "breakdown",
+      "label_zh": "间歇",
+      "start_phrase": "P09",
+      "end_phrase": "P09",
+      "start_time": 32.25,
+      "end_time": 36.25,
+      "energy": 0.0
+    },
+    {
+      "label": "verse",
+      "label_zh": "主歌",
+      "start_phrase": "P10",
+      "end_phrase": "P10",
+      "start_time": 36.25,
+      "end_time": 40.25,
+      "energy": 0.2878
+    },
+    {
+      "label": "final",
+      "label_zh": "终段",
+      "start_phrase": "P11",
+      "end_phrase": "P11",
+      "start_time": 40.25,
+      "end_time": 44.25,
+      "energy": 1.0
+    },
+    {
+      "label": "outro",
+      "label_zh": "尾声",
+      "start_phrase": "P12",
+      "end_phrase": "P12",
+      "start_time": 44.25,
+      "end_time": 48.0,
+      "energy": 0.9989
+    }
+  ],
+  "phrases": [
+    {
+      "id": "P01",
+      "index": 0,
+      "section": "intro",
+      "start_beat": 0,
+      "end_beat": 8,
+      "start_time": 0.25,
+      "end_time": 4.25,
+      "energy": 0.0,
+      "motifs": [
+        "intro_down",
+        "intro_float"
+      ],
+      "action_count": 2,
+      "fill_count": 0,
+      "density": 0.25
+    },
+    {
+      "id": "P02",
+      "index": 1,
+      "section": "build",
+      "start_beat": 8,
+      "end_beat": 16,
+      "start_time": 4.25,
+      "end_time": 8.25,
+      "energy": 0.0989,
+      "motifs": [
+        "build_pump",
+        "build_sway"
+      ],
+      "action_count": 2,
+      "fill_count": 0,
+      "density": 0.25
+    },
+    {
+      "id": "P03",
+      "index": 2,
+      "section": "chorus",
+      "start_beat": 16,
+      "end_beat": 24,
+      "start_time": 8.25,
+      "end_time": 12.25,
+      "energy": 0.7594,
+      "motifs": [
+        "chorus_sig_a2",
+        "chorus_sig_b2"
+      ],
+      "action_count": 6,
+      "fill_count": 0,
+      "density": 0.75
+    },
+    {
+      "id": "P04",
+      "index": 3,
+      "section": "verse",
+      "start_beat": 24,
+      "end_beat": 32,
+      "start_time": 12.25,
+      "end_time": 16.25,
+      "energy": 0.3962,
+      "motifs": [
+        "groove_call",
+        "groove_pump"
+      ],
+      "action_count": 4,
+      "fill_count": 0,
+      "density": 0.5
+    },
+    {
+      "id": "P05",
+      "index": 4,
+      "section": "build",
+      "start_beat": 32,
+      "end_beat": 40,
+      "start_time": 16.25,
+      "end_time": 20.25,
+      "energy": 0.3863,
+      "motifs": [
+        "build_pump",
+        "build_sway"
+      ],
+      "action_count": 6,
+      "fill_count": 0,
+      "density": 0.75
+    },
+    {
+      "id": "P06",
+      "index": 5,
+      "section": "chorus",
+      "start_beat": 40,
+      "end_beat": 48,
+      "start_time": 20.25,
+      "end_time": 24.25,
+      "energy": 0.7601,
+      "motifs": [
+        "chorus_mirror_a2",
+        "chorus_mirror_b2"
+      ],
+      "action_count": 6,
+      "fill_count": 0,
+      "density": 0.75
+    },
+    {
+      "id": "P07",
+      "index": 6,
+      "section": "chorus",
+      "start_beat": 48,
+      "end_beat": 56,
+      "start_time": 24.25,
+      "end_time": 28.25,
+      "energy": 1.0,
+      "motifs": [
+        "chorus_sig_a2",
+        "chorus_sig_b2"
+      ],
+      "action_count": 6,
+      "fill_count": 0,
+      "density": 0.75
+    },
+    {
+      "id": "P08",
+      "index": 7,
+      "section": "verse",
+      "start_beat": 56,
+      "end_beat": 64,
+      "start_time": 28.25,
+      "end_time": 32.25,
+      "energy": 0.3138,
+      "motifs": [
+        "groove_call",
+        "groove_pump"
+      ],
+      "action_count": 2,
+      "fill_count": 0,
+      "density": 0.25
+    },
+    {
+      "id": "P09",
+      "index": 8,
+      "section": "breakdown",
+      "start_beat": 64,
+      "end_beat": 72,
+      "start_time": 32.25,
+      "end_time": 36.25,
+      "energy": 0.0,
+      "motifs": [
+        "break_sparse",
+        "break_float"
+      ],
+      "action_count": 2,
+      "fill_count": 0,
+      "density": 0.25
+    },
+    {
+      "id": "P10",
+      "index": 9,
+      "section": "verse",
+      "start_beat": 72,
+      "end_beat": 80,
+      "start_time": 36.25,
+      "end_time": 40.25,
+      "energy": 0.2878,
+      "motifs": [
+        "groove_pump_mirror",
+        "groove_call_mirror"
+      ],
+      "action_count": 2,
+      "fill_count": 0,
+      "density": 0.25
+    },
+    {
+      "id": "P11",
+      "index": 10,
+      "section": "final",
+      "start_beat": 80,
+      "end_beat": 88,
+      "start_time": 40.25,
+      "end_time": 44.25,
+      "energy": 1.0,
+      "motifs": [
+        "finish_dense",
+        "build_pump"
+      ],
+      "action_count": 5,
+      "fill_count": 0,
+      "density": 0.625
+    },
+    {
+      "id": "P12",
+      "index": 11,
+      "section": "outro",
+      "start_beat": 88,
+      "end_beat": 96,
+      "start_time": 44.25,
+      "end_time": 48.0,
+      "energy": 0.9989,
+      "motifs": [
+        "outro_settle",
+        "intro_float"
+      ],
+      "action_count": 2,
+      "fill_count": 0,
+      "density": 0.25
+    }
+  ],
+  "event_meta": [
+    {
+      "time": 0.25,
+      "action": "DOWN",
+      "phrase": "P01",
+      "section": "intro",
+      "beat_index": 0,
+      "motif": "intro_down",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 2.25,
+      "action": "UP",
+      "phrase": "P01",
+      "section": "intro",
+      "beat_index": 4,
+      "motif": "intro_float",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "CIRCLE_CW"
+    },
+    {
+      "time": 5.25,
+      "action": "DOWN",
+      "phrase": "P02",
+      "section": "build",
+      "beat_index": 10,
+      "motif": "build_pump",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 7.25,
+      "action": "LEFT",
+      "phrase": "P02",
+      "section": "build",
+      "beat_index": 14,
+      "motif": "build_sway",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "LEFT"
+    },
+    {
+      "time": 8.25,
+      "action": "LEFT",
+      "phrase": "P03",
+      "section": "chorus",
+      "beat_index": 16,
+      "motif": "chorus_sig_a2",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "LEFT"
+    },
+    {
+      "time": 9.25,
+      "action": "UP",
+      "phrase": "P03",
+      "section": "chorus",
+      "beat_index": 18,
+      "motif": "chorus_sig_a2",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 9.75,
+      "action": "UP",
+      "phrase": "P03",
+      "section": "chorus",
+      "beat_index": 19,
+      "motif": "chorus_sig_a2",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "CIRCLE_CW"
+    },
+    {
+      "time": 10.25,
+      "action": "RIGHT",
+      "phrase": "P03",
+      "section": "chorus",
+      "beat_index": 20,
+      "motif": "chorus_sig_b2",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "RIGHT"
+    },
+    {
+      "time": 11.25,
+      "action": "DOWN",
+      "phrase": "P03",
+      "section": "chorus",
+      "beat_index": 22,
+      "motif": "chorus_sig_b2",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 11.75,
+      "action": "DOWN",
+      "phrase": "P03",
+      "section": "chorus",
+      "beat_index": 23,
+      "motif": "chorus_sig_b2",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "CIRCLE_CCW"
+    },
+    {
+      "time": 12.25,
+      "action": "UP",
+      "phrase": "P04",
+      "section": "verse",
+      "beat_index": 24,
+      "motif": "groove_call",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 13.75,
+      "action": "RIGHT",
+      "phrase": "P04",
+      "section": "verse",
+      "beat_index": 27,
+      "motif": "groove_call",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "RIGHT"
+    },
+    {
+      "time": 14.25,
+      "action": "DOWN",
+      "phrase": "P04",
+      "section": "verse",
+      "beat_index": 28,
+      "motif": "groove_pump",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 15.25,
+      "action": "UP",
+      "phrase": "P04",
+      "section": "verse",
+      "beat_index": 30,
+      "motif": "groove_pump",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 16.25,
+      "action": "DOWN",
+      "phrase": "P05",
+      "section": "build",
+      "beat_index": 32,
+      "motif": "build_pump",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 16.75,
+      "action": "UP",
+      "phrase": "P05",
+      "section": "build",
+      "beat_index": 33,
+      "motif": "build_pump",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 17.25,
+      "action": "DOWN",
+      "phrase": "P05",
+      "section": "build",
+      "beat_index": 34,
+      "motif": "build_pump",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 18.25,
+      "action": "LEFT",
+      "phrase": "P05",
+      "section": "build",
+      "beat_index": 36,
+      "motif": "build_sway",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "LEFT"
+    },
+    {
+      "time": 18.75,
+      "action": "RIGHT",
+      "phrase": "P05",
+      "section": "build",
+      "beat_index": 37,
+      "motif": "build_sway",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "RIGHT"
+    },
+    {
+      "time": 19.25,
+      "action": "LEFT",
+      "phrase": "P05",
+      "section": "build",
+      "beat_index": 38,
+      "motif": "build_sway",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "LEFT"
+    },
+    {
+      "time": 20.25,
+      "action": "RIGHT",
+      "phrase": "P06",
+      "section": "chorus",
+      "beat_index": 40,
+      "motif": "chorus_mirror_a2",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "RIGHT"
+    },
+    {
+      "time": 21.25,
+      "action": "UP",
+      "phrase": "P06",
+      "section": "chorus",
+      "beat_index": 42,
+      "motif": "chorus_mirror_a2",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 21.75,
+      "action": "DOWN",
+      "phrase": "P06",
+      "section": "chorus",
+      "beat_index": 43,
+      "motif": "chorus_mirror_a2",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "CIRCLE_CCW"
+    },
+    {
+      "time": 22.25,
+      "action": "LEFT",
+      "phrase": "P06",
+      "section": "chorus",
+      "beat_index": 44,
+      "motif": "chorus_mirror_b2",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "LEFT"
+    },
+    {
+      "time": 23.25,
+      "action": "DOWN",
+      "phrase": "P06",
+      "section": "chorus",
+      "beat_index": 46,
+      "motif": "chorus_mirror_b2",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 23.75,
+      "action": "UP",
+      "phrase": "P06",
+      "section": "chorus",
+      "beat_index": 47,
+      "motif": "chorus_mirror_b2",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "CIRCLE_CW"
+    },
+    {
+      "time": 24.25,
+      "action": "LEFT",
+      "phrase": "P07",
+      "section": "chorus",
+      "beat_index": 48,
+      "motif": "chorus_sig_a2",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "LEFT"
+    },
+    {
+      "time": 25.25,
+      "action": "UP",
+      "phrase": "P07",
+      "section": "chorus",
+      "beat_index": 50,
+      "motif": "chorus_sig_a2",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 25.75,
+      "action": "UP",
+      "phrase": "P07",
+      "section": "chorus",
+      "beat_index": 51,
+      "motif": "chorus_sig_a2",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "CIRCLE_CW"
+    },
+    {
+      "time": 26.25,
+      "action": "RIGHT",
+      "phrase": "P07",
+      "section": "chorus",
+      "beat_index": 52,
+      "motif": "chorus_sig_b2",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "RIGHT"
+    },
+    {
+      "time": 27.25,
+      "action": "DOWN",
+      "phrase": "P07",
+      "section": "chorus",
+      "beat_index": 54,
+      "motif": "chorus_sig_b2",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 27.75,
+      "action": "DOWN",
+      "phrase": "P07",
+      "section": "chorus",
+      "beat_index": 55,
+      "motif": "chorus_sig_b2",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "CIRCLE_CCW"
+    },
+    {
+      "time": 28.25,
+      "action": "UP",
+      "phrase": "P08",
+      "section": "verse",
+      "beat_index": 56,
+      "motif": "groove_call",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 30.25,
+      "action": "DOWN",
+      "phrase": "P08",
+      "section": "verse",
+      "beat_index": 60,
+      "motif": "groove_pump",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 33.75,
+      "action": "DOWN",
+      "phrase": "P09",
+      "section": "breakdown",
+      "beat_index": 67,
+      "motif": "break_sparse",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 35.25,
+      "action": "UP",
+      "phrase": "P09",
+      "section": "breakdown",
+      "beat_index": 70,
+      "motif": "break_float",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "CIRCLE_CCW"
+    },
+    {
+      "time": 36.25,
+      "action": "UP",
+      "phrase": "P10",
+      "section": "verse",
+      "beat_index": 72,
+      "motif": "groove_pump_mirror",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 38.25,
+      "action": "DOWN",
+      "phrase": "P10",
+      "section": "verse",
+      "beat_index": 76,
+      "motif": "groove_call_mirror",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 40.25,
+      "action": "UP",
+      "phrase": "P11",
+      "section": "final",
+      "beat_index": 80,
+      "motif": "finish_dense",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
+      "time": 40.75,
+      "action": "DOWN",
+      "phrase": "P11",
+      "section": "final",
+      "beat_index": 81,
+      "motif": "finish_dense",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 41.25,
+      "action": "UP",
+      "phrase": "P11",
+      "section": "final",
+      "beat_index": 82,
+      "motif": "finish_dense",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "CIRCLE_CW"
+    },
+    {
+      "time": 41.75,
+      "action": "DOWN",
+      "phrase": "P11",
+      "section": "final",
+      "beat_index": 83,
+      "motif": "finish_dense",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "CIRCLE_CCW"
+    },
+    {
+      "time": 43.25,
+      "action": "DOWN",
+      "phrase": "P11",
+      "section": "final",
+      "beat_index": 86,
+      "motif": "build_pump",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 44.25,
+      "action": "UP",
+      "phrase": "P12",
+      "section": "outro",
+      "beat_index": 88,
+      "motif": "outro_settle",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 46.25,
+      "action": "UP",
+      "phrase": "P12",
+      "section": "outro",
+      "beat_index": 92,
+      "motif": "intro_float",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "CIRCLE_CW"
+    }
+  ],
+  "stats": {
+    "event_count": 45,
+    "action_counts": {
+      "UP": 17,
+      "DOWN": 17,
+      "LEFT": 6,
+      "RIGHT": 5,
+      "CIRCLE_CW": 0,
+      "CIRCLE_CCW": 0
+    },
+    "unique_actions": 4,
+    "notes_per_minute": 56.25,
+    "phrase_count": 12,
+    "section_counts": {
+      "intro": 1,
+      "build": 2,
+      "chorus": 3,
+      "verse": 3,
+      "breakdown": 1,
+      "final": 1,
+      "outro": 1
+    },
+    "motif_event_count": 45,
+    "fill_event_count": 0,
+    "rest_beat_ratio": 0.5312,
+    "max_lateral_run": 4,
+    "max_identical_run": 2,
+    "min_gap": 0.5,
+    "avg_gap": 1.045,
+    "chart_span": 46.0
+  }
+}

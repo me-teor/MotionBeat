@@ -1,4 +1,3 @@
-﻿# Beatmap generation dependencies
-# 实际版本在完成预研后锁定
-librosa
-numpy
+# Full audio backend (PCM WAV fallback only needs NumPy).
+numpy>=1.26,<3
+librosa>=0.10.2,<0.12
