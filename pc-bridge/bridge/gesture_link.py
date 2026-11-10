@@ -25,6 +25,7 @@ class GestureLink:
         self._dirty = asyncio.Event()
         self.context = {}
         self.invalid_lines = 0
+        self.stderr_lines = 0
 
     @property
     def running(self):
@@ -45,6 +46,7 @@ class GestureLink:
         )
         self._reader = asyncio.create_task(self._read_events())
         self._flusher = asyncio.create_task(self._flush())
+        self._stderr = asyncio.create_task(self._drain_stderr())
         self.log("gesture_service.started", path=self.service_path)
 
     def feed(self, device_id, sequence, timestamp_ms, accel_g, gyro_dps):
@@ -77,6 +79,17 @@ class GestureLink:
             except (BrokenPipeError, ConnectionResetError):
                 return
 
+    async def _drain_stderr(self):
+        """必须持续读走 stderr：管道写满会让子进程阻塞在 write 上，进而停止处理 stdin。"""
+        stderr = self._proc.stderr
+        while True:
+            line = await stderr.readline()
+            if not line:
+                return
+            self.stderr_lines += 1
+            if self.stderr_lines <= 3:
+                self.log("gesture_service.stderr", text=line.decode("utf-8", "replace").strip()[:200])
+
     async def _read_events(self):
         stdout = self._proc.stdout
         while True:
@@ -106,7 +119,7 @@ class GestureLink:
                 self.log("gesture_service.callback_error", error=str(exc))
 
     async def close(self):
-        for task in (self._flusher, self._reader):
+        for task in (self._flusher, self._reader, self._stderr):
             if task is not None:
                 task.cancel()
         if self._proc is not None:

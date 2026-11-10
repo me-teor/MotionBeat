@@ -5,10 +5,12 @@ music playback or game UI lives in this module.
 """
 
 import asyncio
+import os
 from collections import OrderedDict, deque
 from contextlib import suppress
 from dataclasses import dataclass, field
 import itertools
+import json
 import random
 import time
 
@@ -474,6 +476,15 @@ class DeviceManager:
                 r.latencies.append(age)
                 self.emit(name, data, critical=False)
                 if name == "imu.sample":
+                    self._imu_seen = getattr(self, "_imu_seen", 0) + 1
+                    gyro = data.get("gyro_dps") or (0.0, 0.0, 0.0)
+                    mag = (gyro[0] ** 2 + gyro[1] ** 2 + gyro[2] ** 2) ** 0.5
+                    self._imu_peak = max(getattr(self, "_imu_peak", 0.0), mag)
+                    if self.log and (self._imu_seen == 1 or self._imu_seen % 200 == 0):
+                        self.log.write("imu.flow", device_id=r.device_id, count=self._imu_seen,
+                                       player_id=r.target.player_id, stream=r.target.stream,
+                                       peak_gyro_dps=round(self._imu_peak, 1))
+                        self._imu_peak = 0.0
                     self._feed_gesture(r, data)
 
     def _feed_gesture(self, r, data):
@@ -487,9 +498,23 @@ class DeviceManager:
             asyncio.create_task(link.start())
         link.context = {"device_id": data["device_id"], "player_id": data.get("player_id", 0),
                         "round_id": r.target.round_id, "play_epoch": r.target.play_epoch}
+        record = os.environ.get("MB_RECORD")
+        if record:
+            try:
+                with open(record, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"seq": data["seq"], "device_ms": data["device_ms"],
+                                         "acc_mg": data["acc_mg"], "gyro_dps": data["gyro_dps"]}) + "\n")
+            except Exception:
+                pass
         acc = [v / 1000.0 for v in data.get("acc_mg", (0, 0, 0))]
         gyro = list(data.get("gyro_dps", (0.0, 0.0, 0.0)))
-        link.feed(data["device_id"], data["seq"], data["device_ms"], acc, gyro)
+        # 设备 ID 在桥接里是十六进制字符串，服务端按 uint32 解析；
+        # 直接发字符串会让每一行都被判成 malformed。
+        try:
+            device_key = int(str(data["device_id"])[:8], 16) & 0xFFFFFFFF
+        except (ValueError, TypeError):
+            device_key = 1
+        link.feed(device_key, data["seq"], data["device_ms"], acc, gyro)
 
     def _make_link(self, r, data):
         from .gesture_link import GestureLink
@@ -497,7 +522,7 @@ class DeviceManager:
         def on_event(action, start_ms, end_ms, peak_ms, confidence):
             ctx = self._links.get(r.device_id)
             ctx = ctx.context if ctx else {}
-            self.emit("action.event", {
+            payload = {
                 "device_id": ctx.get("device_id", r.device_id),
                 "connection_gen": r.generation,
                 "player_id": ctx.get("player_id", 0),
@@ -509,7 +534,10 @@ class DeviceManager:
                 "start_ms": start_ms,
                 "end_ms": end_ms,
                 "peak_ms": peak_ms,
-            }, critical=False)
+            }
+            self.emit("action.event", payload, critical=False)
+            if self.log:
+                self.log.write("action.event", **payload)
 
         return GestureLink(self.gesture_service, self.gesture_coordinate_config,
                            on_event=on_event,

@@ -38,16 +38,25 @@ namespace MotionBeat.Runtime
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { Instance = null; }
         // 接入真实手环：桥接侧已完成手势识别，这里只负责把 action.event 交给 RhythmSession。
-        private void AttachBridgeInput()
+        private void AttachBridgeInput(string envBridge)
         {
+            var host = bridgeHost;
+            var port = bridgePort;
+            if (!string.IsNullOrEmpty(envBridge) && envBridge != "1" &&
+                !envBridge.Equals("on", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = envBridge.Split(':');
+                host = parts[0];
+                if (parts.Length > 1 && int.TryParse(parts[1], out var parsed)) port = parsed;
+            }
             var go = new GameObject("BridgeInput");
             go.transform.SetParent(transform, false);
             var connection = go.AddComponent<MotionBeatConnection>();
-            connection.Host = bridgeHost; connection.Port = bridgePort; connection.AutoConnect = true;
+            connection.Host = host; connection.Port = port; connection.AutoConnect = true;
             connection.ConnectionError += message => Log("桥接连接失败: " + message);
             var input = go.AddComponent<BridgeActionInput>();
             input.Connection = connection;
-            Log("桥接输入已启用: " + bridgeHost + ":" + bridgePort);
+            Log("桥接输入已启用: " + host + ":" + port);
         }
 
         public static AppBootstrap Ensure() => Instance != null ? Instance : new GameObject("MotionBeat App").AddComponent<AppBootstrap>();
@@ -63,7 +72,11 @@ namespace MotionBeat.Runtime
             initialized = true; Application.targetFrameRate = 60;
             StartCoroutine(Songs.Reload(Path.Combine(Application.streamingAssetsPath,"Songs")));
             Log("玩家轨道练习 / 临时评分 proposal-v2-hold / 房间与设备为 Mock");
-            if (useBridgeInput) AttachBridgeInput();
+            // 场景里只有 BootstrapEntry，AppBootstrap 是运行时 Ensure() 出来的，
+            // 序列化开关在无头/脚本启动时改不到，因此也接受环境变量：
+            //   MOTIONBEAT_BRIDGE=127.0.0.1:17890
+            var envBridge = Environment.GetEnvironmentVariable("MOTIONBEAT_BRIDGE");
+            if (useBridgeInput || !string.IsNullOrEmpty(envBridge)) AttachBridgeInput(envBridge);
         }
         public void ReloadSongs()
         {

@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Threading.Tasks;
 using MotionBeat.Communication;
 using MotionBeat.Core;
 using MotionBeat.Runtime;
@@ -6,35 +8,184 @@ using UnityEngine;
 
 namespace MotionBeat.Adapters
 {
-    // 把桥接发来的 action.event 转成游戏内的一次动作提交。
+    // 把桥接发来的 action.event 转成游戏内的一次动作提交，
+    // 并在 AutoDrive 打开时承担「控制器」角色：接入、选设备、按游戏状态下发快照。
     //
-    // 手势识别在桥接侧完成（algorithms/cpp 的 gesture_service），这里只做映射：
-    //   event.data.player_id -> "P{n}"，event.data.action -> ActionCode。
-    // 不持有游戏状态、不计算分数，判不判由 RhythmSession 决定。
+    // 桥接只允许一个控制器连接，所以游戏必须是那个控制器；
+    // 手势识别在桥接侧完成（algorithms/cpp 的 gesture_service）。
     public sealed class BridgeActionInput : MonoBehaviour
     {
         public MotionBeatConnection Connection;
+        public bool AutoDrive = true;
         public int MaxPlayers = 4;
 
         public int Accepted { get; private set; }
         public int Rejected { get; private set; }
         public string LastAction { get; private set; }
+        public string DeviceId { get; private set; }
 
         private MotionBeatClient subscribed;
+        private bool initializing;
+        private bool attached;
+        private bool ready;
+        private float nextRetryAt;
+        private int revision;
+        private GameState lastState = (GameState)(-1);
+        private string lastRound;
+        private int lastPhase = -1;
 
         private void Update()
         {
             var client = Connection != null ? Connection.Client : null;
-            if (client == null || ReferenceEquals(client, subscribed)) return;
-            if (subscribed != null) subscribed.EventReceived -= OnEvent;
-            subscribed = client;
-            subscribed.EventReceived += OnEvent;
+            if (client == null) return;
+            if (!ReferenceEquals(client, subscribed))
+            {
+                if (subscribed != null) subscribed.EventReceived -= OnEvent;
+                subscribed = client;
+                subscribed.EventReceived += OnEvent;
+            }
+            if (AutoDrive && !initializing && !ready && Time.realtimeSinceStartup >= nextRetryAt)
+            { initializing = true; _ = SetupAsync(); }
+            if (ready) SyncState();
         }
 
         private void OnDestroy()
         {
             if (subscribed != null) subscribed.EventReceived -= OnEvent;
             subscribed = null;
+        }
+
+        private async Task SetupAsync()
+        {
+            try
+            {
+                var client = Connection.Client;
+                await Connection.ConnectAsync();
+                // 控制器只有一个位置：只 attach 一次，失败重试时从扫描开始，
+                // 否则会一直撞上 "controller is already attached"。
+                if (!attached)
+                {
+                    // MotionBeatClient.RequestAsync 在 ok=false 时直接抛 IOException，
+                    // 所以「已经被占用」要在 catch 里识别，而不是看返回值。
+                    try
+                    {
+                        await client.RequestAsync("controller.attach",
+                            new BridgeParameters { controller_id = client.ControllerId });
+                        attached = true;
+                    }
+                    catch (Exception ex) when (ex.Message.IndexOf("already attached", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        // 上一次 Play 会话的连接还没被桥接回收；当前连接是唯一控制端，继续即可。
+                        Debug.Log("控制器已被占用，沿用当前连接继续接入");
+                        attached = true;
+                    }
+                }
+
+                // 设备可能已经被桥接连上（此时它不再广播），先复用现有连接，
+                // 扫不到不代表没有设备。
+                var listed = await client.RequestAsync("device.list", new BridgeParameters());
+                var existing = listed?.result?.devices;
+                string discoveryId = null;
+                if (existing != null && existing.Length > 0)
+                {
+                    Debug.Log("复用桥接已连接的设备: " + existing[0].device_id);
+                    DeviceId = existing[0].device_id;
+                }
+                else
+                {
+                    var scan = await client.RequestAsync("scan.start", new BridgeParameters { seconds = 3 });
+                    var devices = scan?.result?.devices;
+                    if (devices == null || devices.Length == 0)
+                    {
+                        Debug.LogWarning("桥接自动接入：没有发现设备，2 秒后重试");
+                        initializing = false;
+                        nextRetryAt = Time.realtimeSinceStartup + 2f;
+                        return;
+                    }
+                    discoveryId = devices[0].discovery_id;
+                }
+                var connected = string.IsNullOrEmpty(DeviceId)
+                    ? await client.RequestAsync("device.connect", new BridgeParameters { discovery_id = discoveryId })
+                    : null;
+                if (connected != null) DeviceId = connected.result?.device_id;
+                if (string.IsNullOrEmpty(DeviceId))
+                {
+                    Debug.LogWarning("桥接自动接入：device.connect 没有返回 device_id，2 秒后重试");
+                    initializing = false;
+                    nextRetryAt = Time.realtimeSinceStartup + 2f;
+                    return;
+                }
+                ready = true;
+                Debug.Log("桥接自动接入完成: " + DeviceId);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("桥接自动接入失败: " + e.Message);
+                initializing = false;
+                nextRetryAt = Time.realtimeSinceStartup + 2f;
+            }
+        }
+
+        // 游戏状态变化时同步给桥接，桥接据此决定是否让设备推流。
+        private void SyncState()
+        {
+            var app = AppBootstrap.Instance;
+            if (app == null || app.Flow == null) return;
+            if (app.Flow.State == lastState && app.Flow.RoundId == lastRound && app.Flow.PhaseId == lastPhase) return;
+            lastState = app.Flow.State;
+            lastRound = app.Flow.RoundId;
+            lastPhase = app.Flow.PhaseId;
+            _ = SendSnapshot(app.Flow.State, app.Flow.RoundId, app.Flow.PhaseId);
+        }
+
+        private async Task SendSnapshot(GameState state, string roundId, int phaseId)
+        {
+            try
+            {
+                // 固件按 (play_epoch, round_id) 判过期：新值必须不小于旧值。
+                // 游戏侧的 RoundId 是每局从 1 开始的字符串，跨会话会比设备记住的小，
+                // 因此这里用单调递增的 Unix 秒作为 round_id。
+                long round = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                var participation = state == GameState.Playing ? "ACTIVE" : "WAITING";
+                // 游戏侧的 Idle/Pause 与协议枚举不同名（协议没有 IDLE/PAUSE），必须映射。
+                var wireState = BridgeStateName(state);
+                var request = new BridgeParameters
+                {
+                    revision = ++revision,
+                    game = new GameSnapshot { state = wireState, round_id = round, play_epoch = 1 },
+                    players = new[]
+                    {
+                        new MotionBeat.Communication.PlayerSnapshot { device_id = DeviceId, player_id = 1, joined = true,
+                                             participation = participation }
+                    }
+                };
+                var response = await Connection.Client.RequestAsync("state.snapshot", request);
+                var applied = response?.result != null && response.result.applied;
+                var errors = response?.result?.errors;
+                if (!applied)
+                    Debug.LogWarning("state.snapshot 未生效: " + wireState +
+                        (errors != null && errors.Length > 0 ? " / " + string.Join(";", errors) : ""));
+                else
+                    Debug.Log("state.snapshot 生效: " + wireState + " round=" + round);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("state.snapshot 失败: " + e.Message);
+            }
+        }
+
+        private static string BridgeStateName(GameState state)
+        {
+            switch (state)
+            {
+                case GameState.Idle: return "LOBBY";
+                case GameState.Lobby: return "LOBBY";
+                case GameState.Ready: return "READY";
+                case GameState.Playing: return "PLAYING";
+                case GameState.Pause: return "PAUSED";
+                case GameState.Result: return "RESULT";
+                default: return "LOBBY";
+            }
         }
 
         private void OnEvent(BridgeEnvelope envelope)
@@ -50,6 +201,7 @@ namespace MotionBeat.Adapters
             if (app == null) return;
 
             LastAction = data.action;
+            Debug.Log("收到手势: " + data.action + " conf=" + data.confidence + " player=" + data.player_id);
             var result = app.SubmitAction("P" + data.player_id, action);
             if (result == GestureDisposition.Hit || result == GestureDisposition.Holding) Accepted++;
             else Rejected++;
