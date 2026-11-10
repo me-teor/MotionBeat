@@ -36,3 +36,7 @@ firmware/sf32lb52/project/.sconsign.dblite
 .env
 .env.*
 !.env.example
+
+# 本地导入的曲目（版权音乐，不入库）
+pc-game/Assets/StreamingAssets/Songs/9[0-9]-*/
+pc-game/Assets/StreamingAssets/Songs/9[0-9]-*.meta
