@@ -946,9 +946,34 @@ def _pick_replacement(
     return candidates[rng.randrange(len(candidates))]
 
 
+HAND_LIMIT = 2  # 手位距原点的曼哈顿距离上限
+
+
+def _move(action: str, x: int, y: int) -> Tuple[int, int]:
+    if action == "UP":
+        return x, y + 1
+    if action == "DOWN":
+        return x, y - 1
+    if action == "LEFT":
+        return x - 1, y
+    if action == "RIGHT":
+        return x + 1, y
+    return x, y
+
+
+def _toward_origin(x: int, y: int) -> str:
+    """把手移回原点的一步。"""
+    if abs(y) >= abs(x) and y != 0:
+        return "DOWN" if y > 0 else "UP"
+    if x != 0:
+        return "LEFT" if x > 0 else "RIGHT"
+    return "DOWN"
+
+
 def _repair_action_runs(events: List[PlannedEvent], rng: random.Random,
                         allowed_actions: Sequence[str] = ACTIONS) -> None:
     history: List[str] = []
+    hand_x = hand_y = 0
     for event in events:
         action = event.action
         same_run = 1
@@ -965,7 +990,9 @@ def _repair_action_runs(events: List[PlannedEvent], rng: random.Random,
                 else:
                     break
             lateral_run += 1
-        if same_run > 2 or lateral_run > MAX_LATERAL_RUN:
+        # 不允许连续同方向：回位动作会污染方向判定（真机实测：连续同向识别率明显下降，
+        # 交替方向几乎全对）。限制为 1 也让手始终在原点附近摆动。
+        if same_run > 1 or lateral_run > MAX_LATERAL_RUN:
             action = _pick_replacement(
                 history,
                 need_non_lateral=lateral_run > MAX_LATERAL_RUN,
@@ -974,6 +1001,18 @@ def _repair_action_runs(events: List[PlannedEvent], rng: random.Random,
                 allowed_actions=allowed_actions,
             )
             event.action = action
+        # 手位约束：曲谱设计上不让手离开原点超过 HAND_LIMIT 曼哈顿距离。
+        # 连续同向会把动作距离越推越远，回位动作又会污染方向判定，
+        # 所以超出就换一个"往原点走"的动作。
+        nx, ny = _move(action, hand_x, hand_y)
+        if abs(nx) + abs(ny) > HAND_LIMIT:
+            back = _toward_origin(hand_x, hand_y)
+            bx, by = _move(back, hand_x, hand_y)
+            if back != action and abs(bx) + abs(by) <= HAND_LIMIT:
+                action = back
+                event.action = action
+                nx, ny = bx, by
+        hand_x, hand_y = nx, ny
         history.append(action)
 
 
