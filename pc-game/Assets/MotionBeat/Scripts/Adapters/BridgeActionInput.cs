@@ -29,7 +29,7 @@ namespace MotionBeat.Adapters
         private bool attached;
         private bool ready;
         private float nextRetryAt;
-        private int revision;
+        private long revision;
         private GameState lastState = (GameState)(-1);
         private string lastRound;
         private int lastPhase = -1;
@@ -151,7 +151,9 @@ namespace MotionBeat.Adapters
                 var wireState = BridgeStateName(state);
                 var request = new BridgeParameters
                 {
-                    revision = ++revision,
+                    // 桥接侧 snapshot_revision 跨控制器会话保留，本地从 1 开始会撞
+                    // "stale snapshot revision"；用毫秒时间戳保证单调递增。
+                    revision = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                     game = new GameSnapshot { state = wireState, round_id = round, play_epoch = 1 },
                     players = new[]
                     {

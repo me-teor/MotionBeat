@@ -98,6 +98,7 @@ class DeviceManager:
         self.gesture_service = gesture_service
         self.gesture_coordinate_config = gesture_coordinate_config
         self._links = {}
+        self._links_round = {}
 
     def emit(self, name, data, critical=True):
         if self.log and critical:
@@ -493,6 +494,13 @@ class DeviceManager:
             return
         key = r.device_id
         link = self._links.get(key)
+        # 每局开始时重建手势服务：上一局结束时数据是突然停的，
+        # 分割器可能停在 Active 出不来，之后有数据也不再产段。
+        round_seen = self._links_round.get(key)
+        if link is not None and round_seen != (r.target.round_id, r.target.play_epoch):
+            self._links.pop(key, None)
+            asyncio.create_task(link.close())
+            link = None
         if link is not None and not link.running:
             # 子进程已经退出（崩溃、被信号杀掉、管道断开）：丢掉重建，
             # 否则 feed() 会静默失败，表现为"有数据但永远没有手势"。
@@ -500,6 +508,7 @@ class DeviceManager:
             link = None
         if link is None:
             link = self._links[key] = self._make_link(r, data)
+            self._links_round[key] = (r.target.round_id, r.target.play_epoch)
             asyncio.create_task(link.start())
         link.context = {"device_id": data["device_id"], "player_id": data.get("player_id", 0),
                         "round_id": r.target.round_id, "play_epoch": r.target.play_epoch}
