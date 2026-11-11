@@ -143,9 +143,9 @@
         "intro_down",
         "intro_float"
       ],
-      "action_count": 2,
+      "action_count": 1,
       "fill_count": 0,
-      "density": 0.25
+      "density": 0.125
     },
     {
       "id": "P02",
@@ -160,9 +160,9 @@
         "build_pump",
         "build_sway"
       ],
-      "action_count": 2,
+      "action_count": 1,
       "fill_count": 0,
-      "density": 0.25
+      "density": 0.125
     },
     {
       "id": "P03",
@@ -177,9 +177,9 @@
         "chorus_sig_a2",
         "chorus_sig_b2"
       ],
-      "action_count": 6,
+      "action_count": 5,
       "fill_count": 0,
-      "density": 0.75
+      "density": 0.625
     },
     {
       "id": "P04",
@@ -211,9 +211,9 @@
         "build_pump",
         "build_sway"
       ],
-      "action_count": 6,
+      "action_count": 4,
       "fill_count": 0,
-      "density": 0.75
+      "density": 0.5
     },
     {
       "id": "P06",
@@ -228,9 +228,9 @@
         "chorus_mirror_a2",
         "chorus_mirror_b2"
       ],
-      "action_count": 6,
+      "action_count": 5,
       "fill_count": 0,
-      "density": 0.75
+      "density": 0.625
     },
     {
       "id": "P07",
@@ -262,9 +262,9 @@
         "groove_call",
         "groove_pump"
       ],
-      "action_count": 2,
+      "action_count": 4,
       "fill_count": 0,
-      "density": 0.25
+      "density": 0.5
     },
     {
       "id": "P09",
@@ -313,9 +313,9 @@
         "finish_dense",
         "build_pump"
       ],
-      "action_count": 5,
+      "action_count": 7,
       "fill_count": 0,
-      "density": 0.625
+      "density": 0.875
     },
     {
       "id": "P12",
@@ -336,17 +336,6 @@
     }
   ],
   "event_meta": [
-    {
-      "time": 0.25,
-      "action": "DOWN",
-      "phrase": "P01",
-      "section": "intro",
-      "beat_index": 0,
-      "motif": "intro_down",
-      "accent": "downbeat",
-      "source": "motif",
-      "original_action": "DOWN"
-    },
     {
       "time": 2.25,
       "action": "UP",
@@ -370,17 +359,6 @@
       "original_action": "DOWN"
     },
     {
-      "time": 7.25,
-      "action": "LEFT",
-      "phrase": "P02",
-      "section": "build",
-      "beat_index": 14,
-      "motif": "build_sway",
-      "accent": "backbeat",
-      "source": "motif",
-      "original_action": "LEFT"
-    },
-    {
       "time": 8.25,
       "action": "LEFT",
       "phrase": "P03",
@@ -390,17 +368,6 @@
       "accent": "downbeat",
       "source": "motif",
       "original_action": "LEFT"
-    },
-    {
-      "time": 9.25,
-      "action": "UP",
-      "phrase": "P03",
-      "section": "chorus",
-      "beat_index": 18,
-      "motif": "chorus_sig_a2",
-      "accent": "backbeat",
-      "source": "motif",
-      "original_action": "UP"
     },
     {
       "time": 9.75,
@@ -437,7 +404,7 @@
     },
     {
       "time": 11.75,
-      "action": "DOWN",
+      "action": "UP",
       "phrase": "P03",
       "section": "chorus",
       "beat_index": 23,
@@ -448,7 +415,7 @@
     },
     {
       "time": 12.25,
-      "action": "UP",
+      "action": "RIGHT",
       "phrase": "P04",
       "section": "verse",
       "beat_index": 24,
@@ -459,7 +426,7 @@
     },
     {
       "time": 13.75,
-      "action": "RIGHT",
+      "action": "DOWN",
       "phrase": "P04",
       "section": "verse",
       "beat_index": 27,
@@ -470,7 +437,7 @@
     },
     {
       "time": 14.25,
-      "action": "DOWN",
+      "action": "UP",
       "phrase": "P04",
       "section": "verse",
       "beat_index": 28,
@@ -481,7 +448,7 @@
     },
     {
       "time": 15.25,
-      "action": "UP",
+      "action": "LEFT",
       "phrase": "P04",
       "section": "verse",
       "beat_index": 30,
@@ -502,19 +469,8 @@
       "original_action": "DOWN"
     },
     {
-      "time": 16.75,
-      "action": "UP",
-      "phrase": "P05",
-      "section": "build",
-      "beat_index": 33,
-      "motif": "build_pump",
-      "accent": "beat",
-      "source": "motif",
-      "original_action": "UP"
-    },
-    {
       "time": 17.25,
-      "action": "DOWN",
+      "action": "UP",
       "phrase": "P05",
       "section": "build",
       "beat_index": 34,
@@ -535,19 +491,8 @@
       "original_action": "LEFT"
     },
     {
-      "time": 18.75,
-      "action": "RIGHT",
-      "phrase": "P05",
-      "section": "build",
-      "beat_index": 37,
-      "motif": "build_sway",
-      "accent": "beat",
-      "source": "motif",
-      "original_action": "RIGHT"
-    },
-    {
       "time": 19.25,
-      "action": "LEFT",
+      "action": "DOWN",
       "phrase": "P05",
       "section": "build",
       "beat_index": 38,
@@ -555,17 +500,6 @@
       "accent": "backbeat",
       "source": "motif",
       "original_action": "LEFT"
-    },
-    {
-      "time": 20.25,
-      "action": "RIGHT",
-      "phrase": "P06",
-      "section": "chorus",
-      "beat_index": 40,
-      "motif": "chorus_mirror_a2",
-      "accent": "downbeat",
-      "source": "motif",
-      "original_action": "RIGHT"
     },
     {
       "time": 21.25,
@@ -602,7 +536,7 @@
     },
     {
       "time": 23.25,
-      "action": "DOWN",
+      "action": "RIGHT",
       "phrase": "P06",
       "section": "chorus",
       "beat_index": 46,
@@ -624,7 +558,7 @@
     },
     {
       "time": 24.25,
-      "action": "LEFT",
+      "action": "DOWN",
       "phrase": "P07",
       "section": "chorus",
       "beat_index": 48,
@@ -646,7 +580,7 @@
     },
     {
       "time": 25.75,
-      "action": "UP",
+      "action": "RIGHT",
       "phrase": "P07",
       "section": "chorus",
       "beat_index": 51,
@@ -657,7 +591,7 @@
     },
     {
       "time": 26.25,
-      "action": "RIGHT",
+      "action": "DOWN",
       "phrase": "P07",
       "section": "chorus",
       "beat_index": 52,
@@ -668,7 +602,7 @@
     },
     {
       "time": 27.25,
-      "action": "DOWN",
+      "action": "UP",
       "phrase": "P07",
       "section": "chorus",
       "beat_index": 54,
@@ -700,6 +634,17 @@
       "original_action": "UP"
     },
     {
+      "time": 29.75,
+      "action": "RIGHT",
+      "phrase": "P08",
+      "section": "verse",
+      "beat_index": 59,
+      "motif": "groove_call",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "RIGHT"
+    },
+    {
       "time": 30.25,
       "action": "DOWN",
       "phrase": "P08",
@@ -709,6 +654,17 @@
       "accent": "downbeat",
       "source": "motif",
       "original_action": "DOWN"
+    },
+    {
+      "time": 31.25,
+      "action": "UP",
+      "phrase": "P08",
+      "section": "verse",
+      "beat_index": 62,
+      "motif": "groove_pump",
+      "accent": "backbeat",
+      "source": "motif",
+      "original_action": "UP"
     },
     {
       "time": 33.75,
@@ -723,7 +679,7 @@
     },
     {
       "time": 35.25,
-      "action": "UP",
+      "action": "RIGHT",
       "phrase": "P09",
       "section": "breakdown",
       "beat_index": 70,
@@ -734,7 +690,7 @@
     },
     {
       "time": 36.25,
-      "action": "UP",
+      "action": "LEFT",
       "phrase": "P10",
       "section": "verse",
       "beat_index": 72,
@@ -799,8 +755,30 @@
       "original_action": "CIRCLE_CCW"
     },
     {
+      "time": 42.25,
+      "action": "UP",
+      "phrase": "P11",
+      "section": "final",
+      "beat_index": 84,
+      "motif": "build_pump",
+      "accent": "downbeat",
+      "source": "motif",
+      "original_action": "DOWN"
+    },
+    {
+      "time": 42.75,
+      "action": "RIGHT",
+      "phrase": "P11",
+      "section": "final",
+      "beat_index": 85,
+      "motif": "build_pump",
+      "accent": "beat",
+      "source": "motif",
+      "original_action": "UP"
+    },
+    {
       "time": 43.25,
-      "action": "DOWN",
+      "action": "LEFT",
       "phrase": "P11",
       "section": "final",
       "beat_index": 86,
@@ -811,7 +789,7 @@
     },
     {
       "time": 44.25,
-      "action": "UP",
+      "action": "DOWN",
       "phrase": "P12",
       "section": "outro",
       "beat_index": 88,
@@ -833,17 +811,17 @@
     }
   ],
   "stats": {
-    "event_count": 45,
+    "event_count": 43,
     "action_counts": {
-      "UP": 17,
-      "DOWN": 17,
+      "UP": 15,
+      "DOWN": 15,
       "LEFT": 6,
-      "RIGHT": 5,
+      "RIGHT": 7,
       "CIRCLE_CW": 0,
       "CIRCLE_CCW": 0
     },
     "unique_actions": 4,
-    "notes_per_minute": 56.25,
+    "notes_per_minute": 53.75,
     "phrase_count": 12,
     "section_counts": {
       "intro": 1,
@@ -854,13 +832,13 @@
       "final": 1,
       "outro": 1
     },
-    "motif_event_count": 45,
+    "motif_event_count": 43,
     "fill_event_count": 0,
-    "rest_beat_ratio": 0.5312,
-    "max_lateral_run": 4,
+    "rest_beat_ratio": 0.5521,
+    "max_lateral_run": 2,
     "max_identical_run": 2,
     "min_gap": 0.5,
-    "avg_gap": 1.045,
-    "chart_span": 46.0
+    "avg_gap": 1.048,
+    "chart_span": 44.0
   }
 }

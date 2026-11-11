@@ -103,6 +103,9 @@ MotionFeatures make_directional_features(
     }
     af.peak_to_peak = af.max_value - af.min_value;
     af.mean_value = 0.0f;
+    // Direction of travel: positive_first means the axis drifts upward.
+    af.early_mean = positive_first ? peak * 0.25f : -peak * 0.25f;
+    af.late_mean = positive_first ? -peak * 0.50f : peak * 0.50f;
     return f;
 }
 
@@ -117,6 +120,8 @@ MotionFeatures make_ambiguous_features(
     v.max_timestamp_ms = start + 20U;
     v.min_timestamp_ms = start + 80U;
     v.peak_to_peak = v.max_value - v.min_value;
+    v.early_mean = peak * 0.25f;
+    v.late_mean = -peak * 0.50f;
     return f;
 }
 

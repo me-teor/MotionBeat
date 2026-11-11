@@ -1,9 +1,5 @@
 [
   {
-    "time": 0.25,
-    "action": "DOWN"
-  },
-  {
     "time": 2.25,
     "action": "UP"
   },
@@ -12,24 +8,16 @@
     "action": "DOWN"
   },
   {
-    "time": 4.75,
-    "action": "UP"
-  },
-  {
     "time": 5.25,
-    "action": "DOWN"
+    "action": "RIGHT"
   },
   {
     "time": 6.25,
     "action": "LEFT"
   },
   {
-    "time": 6.75,
-    "action": "RIGHT"
-  },
-  {
     "time": 7.25,
-    "action": "LEFT"
+    "action": "DOWN"
   },
   {
     "time": 8.25,
@@ -41,7 +29,7 @@
   },
   {
     "time": 9.75,
-    "action": "UP"
+    "action": "DOWN"
   },
   {
     "time": 10.25,
@@ -52,16 +40,8 @@
     "action": "DOWN"
   },
   {
-    "time": 11.75,
-    "action": "DOWN"
-  },
-  {
     "time": 12.25,
     "action": "UP"
-  },
-  {
-    "time": 13.75,
-    "action": "RIGHT"
   },
   {
     "time": 14.25,
@@ -72,16 +52,8 @@
     "action": "UP"
   },
   {
-    "time": 16.25,
-    "action": "DOWN"
-  },
-  {
     "time": 16.75,
-    "action": "UP"
-  },
-  {
-    "time": 17.25,
-    "action": "DOWN"
+    "action": "RIGHT"
   },
   {
     "time": 17.75,
@@ -109,11 +81,11 @@
   },
   {
     "time": 21.25,
-    "action": "UP"
+    "action": "DOWN"
   },
   {
     "time": 21.75,
-    "action": "DOWN"
+    "action": "UP"
   },
   {
     "time": 22.25,
@@ -133,7 +105,7 @@
   },
   {
     "time": 25.25,
-    "action": "UP"
+    "action": "DOWN"
   },
   {
     "time": 25.75,
@@ -149,11 +121,11 @@
   },
   {
     "time": 27.75,
-    "action": "DOWN"
+    "action": "UP"
   },
   {
     "time": 28.25,
-    "action": "UP"
+    "action": "LEFT"
   },
   {
     "time": 29.75,
@@ -173,7 +145,7 @@
   },
   {
     "time": 35.25,
-    "action": "DOWN"
+    "action": "LEFT"
   },
   {
     "time": 36.25,
@@ -185,7 +157,7 @@
   },
   {
     "time": 38.25,
-    "action": "DOWN"
+    "action": "RIGHT"
   },
   {
     "time": 39.75,
@@ -193,39 +165,39 @@
   },
   {
     "time": 40.25,
-    "action": "UP"
+    "action": "DOWN"
   },
   {
     "time": 40.75,
-    "action": "DOWN"
+    "action": "UP"
   },
   {
     "time": 41.25,
-    "action": "UP"
+    "action": "DOWN"
   },
   {
     "time": 41.75,
-    "action": "DOWN"
+    "action": "UP"
   },
   {
     "time": 42.25,
-    "action": "DOWN"
+    "action": "RIGHT"
   },
   {
     "time": 42.75,
-    "action": "UP"
+    "action": "DOWN"
   },
   {
     "time": 43.25,
-    "action": "DOWN"
-  },
-  {
-    "time": 43.75,
     "action": "UP"
   },
   {
-    "time": 44.25,
+    "time": 43.75,
     "action": "DOWN"
+  },
+  {
+    "time": 44.25,
+    "action": "RIGHT"
   },
   {
     "time": 46.25,

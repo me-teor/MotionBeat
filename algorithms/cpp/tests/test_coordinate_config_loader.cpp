@@ -77,6 +77,8 @@ MotionFeatures make_vertical_dominant(
         v.max_timestamp_ms = start + 80U;
     }
     v.peak_to_peak = v.max_value - v.min_value;
+    v.early_mean = positive_first ? 1.0f : -1.0f;
+    v.late_mean = positive_first ? -0.5f : 0.5f;
     return f;
 }
 
@@ -109,6 +111,8 @@ MotionFeatures make_horizontal_dominant(
         h.max_timestamp_ms = start + 80U;
     }
     h.peak_to_peak = h.max_value - h.min_value;
+    h.early_mean = positive_first ? 1.0f : -1.0f;
+    h.late_mean = positive_first ? -0.5f : 0.5f;
     return f;
 }
 

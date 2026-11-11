@@ -1,9 +1,5 @@
 [
   {
-    "time": 0.25,
-    "action": "DOWN"
-  },
-  {
     "time": 2.25,
     "action": "UP"
   },
@@ -12,16 +8,8 @@
     "action": "DOWN"
   },
   {
-    "time": 7.25,
-    "action": "LEFT"
-  },
-  {
     "time": 8.25,
     "action": "LEFT"
-  },
-  {
-    "time": 9.25,
-    "action": "UP"
   },
   {
     "time": 10.25,
@@ -33,7 +21,11 @@
   },
   {
     "time": 12.25,
-    "action": "UP"
+    "action": "RIGHT"
+  },
+  {
+    "time": 13.25,
+    "action": "LEFT"
   },
   {
     "time": 14.25,
@@ -41,7 +33,7 @@
   },
   {
     "time": 17.25,
-    "action": "DOWN"
+    "action": "UP"
   },
   {
     "time": 19.25,
@@ -56,19 +48,31 @@
     "action": "UP"
   },
   {
+    "time": 21.75,
+    "action": "DOWN"
+  },
+  {
     "time": 22.25,
     "action": "LEFT"
   },
   {
     "time": 23.25,
+    "action": "UP"
+  },
+  {
+    "time": 23.75,
     "action": "DOWN"
   },
   {
     "time": 24.25,
-    "action": "LEFT"
+    "action": "UP"
   },
   {
     "time": 25.25,
+    "action": "RIGHT"
+  },
+  {
+    "time": 25.75,
     "action": "UP"
   },
   {
@@ -80,8 +84,16 @@
     "action": "DOWN"
   },
   {
-    "time": 28.25,
+    "time": 27.75,
     "action": "UP"
+  },
+  {
+    "time": 28.25,
+    "action": "DOWN"
+  },
+  {
+    "time": 29.25,
+    "action": "LEFT"
   },
   {
     "time": 30.25,
@@ -89,19 +101,15 @@
   },
   {
     "time": 33.75,
-    "action": "DOWN"
+    "action": "UP"
   },
   {
     "time": 35.25,
-    "action": "UP"
-  },
-  {
-    "time": 36.25,
-    "action": "UP"
+    "action": "DOWN"
   },
   {
     "time": 38.25,
-    "action": "DOWN"
+    "action": "LEFT"
   },
   {
     "time": 40.25,
@@ -113,19 +121,27 @@
   },
   {
     "time": 41.25,
+    "action": "RIGHT"
+  },
+  {
+    "time": 42.25,
     "action": "UP"
   },
   {
-    "time": 41.75,
+    "time": 42.75,
     "action": "DOWN"
   },
   {
     "time": 43.25,
+    "action": "UP"
+  },
+  {
+    "time": 43.75,
     "action": "DOWN"
   },
   {
     "time": 44.25,
-    "action": "UP"
+    "action": "LEFT"
   },
   {
     "time": 46.25,

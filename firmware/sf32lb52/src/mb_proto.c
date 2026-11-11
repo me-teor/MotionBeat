@@ -1,7 +1,7 @@
 /*
  * MotionBeat 协议编解码与业务时序（B 侧实现）
  *
- * 规范：docs/protocol_v1.md
+ * 规范：pc-bridge/docs/protocol_v1.md
  *   - 帧固定 20 字节，小端，头 8 字节 + 载荷 12 字节，无长度字段无 CRC
  *   - ver_type 高 4 位版本(=1)、低 4 位类型
  *   - flags bit0 = ACK_REQUIRED，其余位必须为 0
@@ -118,7 +118,14 @@ static rt_uint32_t get32(const rt_uint8_t *p)
 
 rt_uint32_t mb_proto_now_ms(void)
 {
-    return (rt_uint32_t)(rt_tick_get() * 1000 / RT_TICK_PER_SECOND);
+    /* rt_tick_get() 是 32 位，先乘 1000 会在 tick > 4294967（约 71.6 分钟）
+       处溢出回绕，让 BLE 帧头时钟跳回 0 并打断 PC 时间同步。
+       先升到 64 位再折算；与 main.c:mb_now_ms() 保持同一实现。 */
+    rt_tick_t tick = rt_tick_get();
+    rt_uint32_t hz = RT_TICK_PER_SECOND;
+    if (hz == 1000)
+        return (rt_uint32_t)tick;
+    return (rt_uint32_t)((rt_uint64_t)tick * 1000u / hz);
 }
 
 /* 填帧头并把载荷清零；seq 由调用方给，保证「发送时刻」才取号 */
@@ -448,6 +455,11 @@ static int parse_down(const rt_uint8_t *f, rt_uint16_t len, mb_msg_t *m)
     case MB_T_HELLO:
     case MB_T_IMU_SAMPLE:
     case MB_T_ACTION_EVENT:
+    /* 下行 ACK 在 v1 里不被接受：本固件没有需要 PC 确认的上行消息
+       （PLAYER_OP 上报尚未实现，其余上行帧 flags 恒为 0），PC 侧的
+       DeviceSession.reply 因此不会被触发。将来实现手表按键上报时，
+       必须同时在这里接收 ACK 并配合重传，不能只改 PC 侧。
+       见 pc-bridge/docs/protocol_v1.md「ACK 方向（v1 现状）」。 */
     case MB_T_ACK:
     case MB_T_SYNC_RESP:
     case MB_T_STATUS:

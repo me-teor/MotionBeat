@@ -197,6 +197,7 @@ class PhrasePlan:
     phrase_id: str = ""
     action_count: int = 0
     density: float = 0.0
+    energy_percentile: float = 0.5
 
 
 @dataclass
@@ -425,6 +426,26 @@ def _estimate_beat_grid(
         score = 0.75 * float(np.mean(sampled)) + 0.25 * float(np.percentile(sampled, 90))
         if score > best_score:
             best_score, best_offset = score, float(offset)
+    # 半速歧义：自相关容易锁在两倍周期上（135 BPM 的曲子会报成 67.6）。
+    # 检测值低于 80 时，用同样的相位搜索比较半周期网格，明显更贴合 onset 就翻倍。
+    if manual_bpm is None and bpm < 80.0:
+        half = period / 2.0
+        half_offset, half_score = 0.0, float("-inf")
+        for offset in np.linspace(0.0, half, resolution, endpoint=False):
+            grid = np.arange(offset, sample_limit, half)
+            if grid.size == 0:
+                continue
+            sampled = np.interp(grid, times, env, left=0.0, right=0.0)
+            score = 0.75 * float(np.mean(sampled)) + 0.25 * float(np.percentile(sampled, 90))
+            if score > half_score:
+                half_score, half_offset = score, float(offset)
+        # 半速修正按固定规则执行：低于 80 BPM 一律翻倍。
+        # 真机四首曲子的实测里，67.6 / 72.0 都是实际的 135 / 144 的半速值；
+        # 用“网格得分更高”作判据反而不会触发，因为隔拍网格同样踩在重拍上。
+        period, best_offset, best_score = half, half_offset, half_score
+        bpm *= 2.0
+        method = method + "+octave-up"
+
     beat_times = np.arange(best_offset, times[-1] + 1e-9, period)
     beat_times = beat_times[(beat_times >= 0.0) & (beat_times <= times[-1] + period)]
     if beat_times.size < 2:
@@ -672,6 +693,12 @@ def _classify_sections(phrases: List[PhrasePlan]) -> None:
         for index in candidate_indices:
             if labels[index] == "verse" and phrases[index].energy <= 0.28:
                 labels[index] = "breakdown"
+    all_energies = np.array([p.energy for p in phrases], dtype=np.float64)
+    order = np.argsort(all_energies)
+    ranks = np.empty_like(order)
+    ranks[order] = np.arange(len(phrases))
+    for index, phrase in enumerate(phrases):
+        phrase.energy_percentile = float(ranks[index]) / max(1, len(phrases) - 1)
     for phrase, label in zip(phrases, labels):
         phrase.section = label
 
@@ -761,8 +788,12 @@ def _accent_for_beat(beat_index: int, bar_phase: int) -> str:
 
 def _priority_threshold(difficulty: str, phrase: PhrasePlan) -> int:
     threshold = DIFFICULTY_PRIORITY[difficulty][phrase.section]
-    if phrase.energy < 0.35:
+    # 按“本曲内相对能量”调节密度，而不是固定阈值：
+    # 安静段（后 30%）少放音符，激烈段（前 30%）多放，中间不变。
+    if phrase.energy_percentile <= 0.30:
         threshold += 1
+    elif phrase.energy_percentile >= 0.70:
+        threshold -= 1
     return max(1, min(3, threshold))
 # ---------------------------------------------------------------------------
 # 事件生成、约束修复与输出契约
@@ -779,6 +810,12 @@ def _render_phrase(
 ) -> List[PlannedEvent]:
     threshold = _priority_threshold(difficulty, phrase)
     events: List[PlannedEvent] = []
+    strengths_all = analysis.beat_rms
+    if strengths_all is not None and len(strengths_all) > 0:
+        weak_cut = float(np.percentile(strengths_all, 30))
+        strong_cut = float(np.percentile(strengths_all, 60))
+    else:
+        weak_cut, strong_cut = 0.0, 0.0
     for bar_index, motif_key in enumerate(phrase.motifs):
         motif = MOTIFS[motif_key]
         bar_start = phrase.start_beat + bar_index * BAR_BEATS
@@ -808,6 +845,17 @@ def _render_phrase(
             if step.action is None:
                 continue
             beat_index = bar_start + position
+            # 逐拍用 onset 强度决定放不放：强拍必放，弱拍大概率跳过。
+            # 这样安静段自然稀疏、副歌自然密集，而不是只看段落标签。
+            strengths = analysis.beat_rms
+            if strengths is not None and beat_index < len(strengths):
+                strength = float(strengths[beat_index])
+                if strength < weak_cut:
+                    if rng.random() > 0.45:
+                        continue
+                elif strength < strong_cut:
+                    if rng.random() > 0.85:
+                        continue
             events.append(PlannedEvent(
                 time=float(analysis.beat_times[beat_index]),
                 action=step.action,
@@ -898,9 +946,34 @@ def _pick_replacement(
     return candidates[rng.randrange(len(candidates))]
 
 
+HAND_LIMIT = 2  # 手位距原点的曼哈顿距离上限
+
+
+def _move(action: str, x: int, y: int) -> Tuple[int, int]:
+    if action == "UP":
+        return x, y + 1
+    if action == "DOWN":
+        return x, y - 1
+    if action == "LEFT":
+        return x - 1, y
+    if action == "RIGHT":
+        return x + 1, y
+    return x, y
+
+
+def _toward_origin(x: int, y: int) -> str:
+    """把手移回原点的一步。"""
+    if abs(y) >= abs(x) and y != 0:
+        return "DOWN" if y > 0 else "UP"
+    if x != 0:
+        return "LEFT" if x > 0 else "RIGHT"
+    return "DOWN"
+
+
 def _repair_action_runs(events: List[PlannedEvent], rng: random.Random,
                         allowed_actions: Sequence[str] = ACTIONS) -> None:
     history: List[str] = []
+    hand_x = hand_y = 0
     for event in events:
         action = event.action
         same_run = 1
@@ -917,7 +990,9 @@ def _repair_action_runs(events: List[PlannedEvent], rng: random.Random,
                 else:
                     break
             lateral_run += 1
-        if same_run > 2 or lateral_run > MAX_LATERAL_RUN:
+        # 不允许连续同方向：回位动作会污染方向判定（真机实测：连续同向识别率明显下降，
+        # 交替方向几乎全对）。限制为 1 也让手始终在原点附近摆动。
+        if same_run > 1 or lateral_run > MAX_LATERAL_RUN:
             action = _pick_replacement(
                 history,
                 need_non_lateral=lateral_run > MAX_LATERAL_RUN,
@@ -926,6 +1001,18 @@ def _repair_action_runs(events: List[PlannedEvent], rng: random.Random,
                 allowed_actions=allowed_actions,
             )
             event.action = action
+        # 手位约束：曲谱设计上不让手离开原点超过 HAND_LIMIT 曼哈顿距离。
+        # 连续同向会把动作距离越推越远，回位动作又会污染方向判定，
+        # 所以超出就换一个"往原点走"的动作。
+        nx, ny = _move(action, hand_x, hand_y)
+        if abs(nx) + abs(ny) > HAND_LIMIT:
+            back = _toward_origin(hand_x, hand_y)
+            bx, by = _move(back, hand_x, hand_y)
+            if back != action and abs(bx) + abs(by) <= HAND_LIMIT:
+                action = back
+                event.action = action
+                nx, ny = bx, by
+        hand_x, hand_y = nx, ny
         history.append(action)
 
 

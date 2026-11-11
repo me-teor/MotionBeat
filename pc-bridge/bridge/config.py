@@ -30,11 +30,14 @@ class BridgeConfig:
     request_timeout_s: float = 5.0
     feedback_ttl_ms: int = 300
     log_path: str = "logs/bridge.jsonl"
+    # 手势识别服务（algorithms/cpp 的 gesture_service）。空表示不启用。
+    gesture_service: str = ""
+    gesture_coordinate_config: str = ""
 
     def __post_init__(self):
         if self.tcp_host != "127.0.0.1":
             raise ValueError("tcp_host must be 127.0.0.1; remote controllers are not supported")
-        bounds = {"tcp_port": (0, 65535), "max_players": (1, 65535), "sample_hz": (1, 65535),
+        bounds = {"tcp_port": (0, 65535), "max_players": (1, 65535), "sample_hz": (10, 200),
                   "max_retries": (0, 10), "sync_samples": (1, 20), "json_line_limit": (512, 1048576)}
         for name in ("ack_timeout_ms", "silent_probe_ms", "probe_grace_ms", "imu_queue_size",
                      "command_queue_size", "control_queue_size", "event_queue_size", "feedback_ttl_ms"):

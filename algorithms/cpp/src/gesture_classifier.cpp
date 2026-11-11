@@ -11,7 +11,9 @@ bool finite_axis(const AxisFeature& a) noexcept {
     return std::isfinite(a.min_value) &&
            std::isfinite(a.max_value) &&
            std::isfinite(a.mean_value) &&
-           std::isfinite(a.peak_to_peak);
+           std::isfinite(a.peak_to_peak) &&
+           std::isfinite(a.early_mean) &&
+           std::isfinite(a.late_mean);
 }
 
 float clamp01(float x) noexcept {
@@ -144,8 +146,10 @@ ClassifyStatus GestureClassifier::classify(
     }
 
     const AxisFeature& dom = vertical_dominant ? v : h;
-    const bool sensor_positive =
-        dom.max_timestamp_ms <= dom.min_timestamp_ms;
+    // Direction of travel from the early/late averages. The previous rule
+    // compared the timestamps of the per-axis min/max, which on real wrist
+    // motion is unstable: the same gesture flips it about half the time.
+    const bool sensor_positive = (dom.early_mean - dom.late_mean) > 0.0f;
     const float sign = vertical_dominant
         ? config_.coords.vertical_sign
         : config_.coords.horizontal_sign;

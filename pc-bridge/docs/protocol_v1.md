@@ -51,6 +51,9 @@ Python 帧格式为 `<BBHI12s`。ACK 不得设置 ACK_REQUIRED。固定帧无需
 
 加速度单位 mg；陀螺仪整数单位 0.1°/s。例如线上 `123` 表示 `12.3°/s`。Python 的 `gyro_deci_dps` 保留原始整数，`gyro_dps` 返回物理数值。`from_physical` 拒绝不能用 0.1 精确表示的输入，不静默舍入。轴向、佩戴方向及硬件量程仍需 B/C 确认。
 
+CONFIG 的 `sample_hz` 合法范围是 10..200（固件 `MB_SAMPLE_HZ_MIN`/`MB_SAMPLE_HZ_MAX`），超出范围设备回 `BAD_PAYLOAD`；PC 侧 `protocol.SAMPLE_HZ_RANGE` 与 `BridgeConfig` 同步在同范围拒收，不再把必定失败的 CONFIG 发上链路。
+
+
 `stream` 线上仅允许 0/1，Python 消息使用严格的 bool。`confidence` 为 0..100。JOIN 必须使用 round_id=0、play_epoch=0。SET_STATE 的 player_id=0 可表示尚未分配；是否允许某个状态或操作由 RoomManager 判定，不在 codec 内硬编码。
 
 ## 枚举
@@ -70,9 +73,13 @@ Python 帧格式为 `<BBHI12s`。ACK 不得设置 ACK_REQUIRED。固定帧无需
 
 `make_frame` 默认给 CONFIG、SET_STATE、PLAYER_OP、FEEDBACK 设置 ACK_REQUIRED；其他消息默认不设置。codec 只表达标志，不发送 ACK、不重试、不自动递增序号。
 
-DeviceSession 已实现：300 ms 超时，最多重发 2 次，重发保持原始帧不变；GATT 写成功与业务执行成功分开处理。板端须缓存最近 64 个已执行请求结果，重复请求只回原 ACK，重建连接时清空缓存。ACK 不等待 ACK；PC 对上行操作的 ACK 可以越过正在等待下行 ACK 的业务锁，避免双向等待。
+DeviceSession 已实现：300 ms 超时，最多重发 2 次，重发保持原始帧不变；GATT 写成功与业务执行成功分开处理。板端须缓存最近 64 个已执行请求结果，重复请求只回原 ACK，重建连接时清空缓存。ACK 不等待 ACK。
 
-`serve` 对上行 PLAYER_OP 去重并发布给 Unity，由 Unity `op.result` 返回裁决；超时则 BUSY。重复帧返回已缓存的原 ACK，不重复触发游戏操作。`listen` 只是诊断，仍不会替 RoomManager 成功确认玩家操作。
+**ACK 方向（v1 现状）**：ACK 只用于「设备 → PC」，即设备确认 PC 下发的 CONFIG / SET_STATE / PLAYER_OP / FEEDBACK。反向的「PC → 设备」ACK 在 PC 侧已有实现（`DeviceSession.reply`，可越过正在等待下行 ACK 的业务锁），但**当前固件没有任何需要 PC 确认的上行消息**：`mb_proto.c` 的上行帧只有 HELLO / IMU_SAMPLE / ACTION_EVENT / STATUS / ACK / SYNC_RESP，全部 `flags=0`；PLAYER_OP 上行尚未实现，且固件把下行 ACK 归类为 `MB_PARSE_NOT_FOR_US` 静默丢弃。
+
+因此这条反向路径目前不会被触发。实现手表按键上报时，必须同时改造固件的 ACK 接收与重传，不能只改 PC 侧。
+
+`serve` 对上行 PLAYER_OP 去重并发布给 Unity，由 Unity `op.result` 返回裁决；超时则 BUSY。（此路径待手表按键上报实现后才会真正使用，当前固件不发 PLAYER_OP。）重复帧返回已缓存的原 ACK，不重复触发游戏操作。`listen` 只是诊断，仍不会替 RoomManager 成功确认玩家操作。
 
 同步时 SYNC_REQ 的头 tick 与 pc_t1 必须是同一次采集的 t1 低 32 位；SYNC_RESP 载荷的 dev_t2 为设备接收时刻，头 tick 为设备响应发送时刻 t3；PC 在通知入口记录 t4。time_sync 模块负责展开 uint32、估计偏移及报告质量。设备重启或连接代次变化时重建时间与序号历史。
 

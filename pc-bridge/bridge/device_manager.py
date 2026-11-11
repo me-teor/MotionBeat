@@ -5,10 +5,12 @@ music playback or game UI lives in this module.
 """
 
 import asyncio
+import os
 from collections import OrderedDict, deque
 from contextlib import suppress
 from dataclasses import dataclass, field
 import itertools
+import json
 import random
 import time
 
@@ -73,7 +75,8 @@ class ManagedDevice:
 
 
 class DeviceManager:
-    def __init__(self, config=None, *, scanner=None, client_factory=None, publish=None, log=None):
+    def __init__(self, config=None, *, scanner=None, client_factory=None, publish=None, log=None,
+                 gesture_service=None, gesture_coordinate_config=None):
         self.config = config or BridgeConfig()
         self.scanner = scanner or DeviceScanner()
         self.client_factory = client_factory
@@ -92,6 +95,10 @@ class DeviceManager:
         self.snapshot_revision = -1
         self._closed = False
         self._scan_task = None
+        self.gesture_service = gesture_service
+        self.gesture_coordinate_config = gesture_coordinate_config
+        self._links = {}
+        self._links_round = {}
 
     def emit(self, name, data, critical=True):
         if self.log and critical:
@@ -469,6 +476,95 @@ class DeviceManager:
                 r.accepted_samples += 1
                 r.latencies.append(age)
                 self.emit(name, data, critical=False)
+                if name == "imu.sample":
+                    self._imu_seen = getattr(self, "_imu_seen", 0) + 1
+                    gyro = data.get("gyro_dps") or (0.0, 0.0, 0.0)
+                    mag = (gyro[0] ** 2 + gyro[1] ** 2 + gyro[2] ** 2) ** 0.5
+                    self._imu_peak = max(getattr(self, "_imu_peak", 0.0), mag)
+                    if self.log and (self._imu_seen == 1 or self._imu_seen % 200 == 0):
+                        self.log.write("imu.flow", device_id=r.device_id, count=self._imu_seen,
+                                       player_id=r.target.player_id, stream=r.target.stream,
+                                       peak_gyro_dps=round(self._imu_peak, 1))
+                        self._imu_peak = 0.0
+                    self._feed_gesture(r, data)
+
+    def _feed_gesture(self, r, data):
+        """把一个 IMU 样本转给该设备的手势服务；第一个样本到达时才启动子进程。"""
+        if not self.gesture_service:
+            return
+        key = r.device_id
+        link = self._links.get(key)
+        # 每局开始时重建手势服务：上一局结束时数据是突然停的，
+        # 分割器可能停在 Active 出不来，之后有数据也不再产段。
+        round_seen = self._links_round.get(key)
+        if link is not None and round_seen != (r.target.round_id, r.target.play_epoch):
+            self._links.pop(key, None)
+            asyncio.create_task(link.close())
+            link = None
+        if link is not None and not link.running:
+            # 子进程已经退出（崩溃、被信号杀掉、管道断开）：丢掉重建，
+            # 否则 feed() 会静默失败，表现为"有数据但永远没有手势"。
+            self._links.pop(key, None)
+            link = None
+        if link is None:
+            link = self._links[key] = self._make_link(r, data)
+            self._links_round[key] = (r.target.round_id, r.target.play_epoch)
+            asyncio.create_task(link.start())
+        link.context = {"device_id": data["device_id"], "player_id": data.get("player_id", 0),
+                        "round_id": r.target.round_id, "play_epoch": r.target.play_epoch}
+        record = os.environ.get("MB_RECORD")
+        if record:
+            try:
+                with open(record, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"seq": data["seq"], "device_ms": data["device_ms"],
+                                         "acc_mg": data["acc_mg"], "gyro_dps": data["gyro_dps"]}) + "\n")
+            except Exception:
+                pass
+        acc = [v / 1000.0 for v in data.get("acc_mg", (0, 0, 0))]
+        gyro = list(data.get("gyro_dps", (0.0, 0.0, 0.0)))
+        # 设备 ID 在桥接里是十六进制字符串，服务端按 uint32 解析；
+        # 直接发字符串会让每一行都被判成 malformed。
+        try:
+            device_key = int(str(data["device_id"])[:8], 16) & 0xFFFFFFFF
+        except (ValueError, TypeError):
+            device_key = 1
+        link.feed(device_key, data["seq"], data["device_ms"], acc, gyro)
+
+    def _make_link(self, r, data):
+        from .gesture_link import GestureLink
+
+        def on_event(action, start_ms, end_ms, peak_ms, confidence):
+            ctx = self._links.get(r.device_id)
+            ctx = ctx.context if ctx else {}
+            payload = {
+                "device_id": ctx.get("device_id", r.device_id),
+                "connection_gen": r.generation,
+                "player_id": ctx.get("player_id", 0),
+                "round_id": ctx.get("round_id", 0),
+                "play_epoch": ctx.get("play_epoch", 0),
+                "event_id": peak_ms,
+                "action": action,
+                "confidence": max(0, min(100, int(round(confidence * 100)))),
+                "start_ms": start_ms,
+                "end_ms": end_ms,
+                "peak_ms": peak_ms,
+            }
+            self.emit("action.event", payload, critical=False)
+            if self.log:
+                self.log.write("action.event", **payload)
+
+        return GestureLink(self.gesture_service, self.gesture_coordinate_config,
+                           on_event=on_event,
+                           log=(lambda name, **kw: self.log.write(name, **kw)) if self.log else None)
+
+    async def _close_gestures(self):
+        links = list(self._links.values())
+        self._links.clear()
+        for link in links:
+            try:
+                await link.close()
+            except Exception:
+                pass
 
     def _player_op(self, r, received):
         key = received.frame.seq
@@ -565,6 +661,14 @@ class DeviceManager:
             r.task.cancel()
             await asyncio.gather(r.task, return_exceptions=True)
         r.closed = True
+        # 断开时同步关闭该设备的手势服务：设备重连后数据时间会跳变，
+        # 沿用旧进程会让分割器停在旧状态里，表现为“有数据但再也不出动作”。
+        link = self._links.pop(r.device_id, None)
+        if link is not None:
+            try:
+                await link.close()
+            except Exception:
+                pass
 
     async def disconnect(self, identity):
         r = self.get(identity)
@@ -576,3 +680,4 @@ class DeviceManager:
         await self.stop_scan()
         await self.suspend()
         await asyncio.gather(*(self._stop(r) for r in self._records), return_exceptions=True)
+        await self._close_gestures()

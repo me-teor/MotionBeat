@@ -4,7 +4,9 @@ from datetime import datetime, timezone
 import hashlib,json,re,shutil,xml.etree.ElementTree as ET
 r=Path(__file__).resolve().parents[1]; a=r/'Artifacts'; d=r/'Docs'; images=d/'Images'
 version=re.search(r'bundleVersion:\s*(\S+)',(r/'ProjectSettings/ProjectSettings.asset').read_text()).group(1)
-assert version=='0.4.0'
+# 原来是 assert version=='0.4.0'，工程升到 0.4.1 后脚本直接失败、无法复现验收记录。
+# 这里只校验版本号格式，实际版本原样写进报告，避免每次发版都要改脚本。
+assert re.fullmatch(r'\d+\.\d+\.\d+',version),f'unexpected bundleVersion: {version}'
 suites=[]
 for name,xml,summary in [('Edit Mode','editmode-results.xml','edittests-summary.json'),('Play Mode','playmode-results.xml','playtests-summary.json'),('Visual','visual-results.xml','visualtests-summary.json')]:
     run=ET.parse(a/xml).getroot(); info=json.loads((a/summary).read_text(encoding='utf-8-sig'))

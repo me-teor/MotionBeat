@@ -13,7 +13,7 @@
 
 用法：
     python3 tools/mb_ble_test.py --phase all --seconds 15 --seconds100 8 \
-        --out evidence/raw/ble_test.json
+        --out recordings/ble_test.json
     python3 tools/mb_ble_test.py --phase handshake      # 快速冒烟
 """
 

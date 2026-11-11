@@ -95,7 +95,10 @@ class ControllerConnection:
 class BridgeServer:
     def __init__(self, config=None, *, manager=None, radio=None, log=None):
         self.config = config or BridgeConfig()
-        self.manager = manager or DeviceManager(self.config, log=log)
+        self.manager = manager or DeviceManager(
+            self.config, log=log,
+            gesture_service=self.config.gesture_service,
+            gesture_coordinate_config=self.config.gesture_coordinate_config)
         self.manager.publish = self.publish
         self.radio = radio
         self._listener = None
@@ -205,9 +208,18 @@ class BridgeServer:
         return value
 
     async def _request(self, connection, request_id, request, received_ms):
+        method = request["method"]
+        params = request.get("params") or {}
+        # scan.start blocks for the requested duration, so the generic request
+        # deadline would abort scans longer than request_timeout_s.
+        timeout_s = self.config.request_timeout_s
+        if method == "scan.start":
+            seconds = params.get("seconds", self.config.scan_seconds)
+            if isinstance(seconds, (int, float)) and not isinstance(seconds, bool):
+                timeout_s = max(timeout_s, float(seconds) + 2.0)
         try:
-            async with asyncio.timeout(self.config.request_timeout_s):
-                result = await self.dispatch(request["method"], request.get("params", {}), connection, received_ms)
+            async with asyncio.timeout(timeout_s):
+                result = await self.dispatch(method, params, connection, received_ms)
             response = self._result(request_id, result)
         except TimeoutError:
             response = self._result(request_id, error=RequestError("TIMEOUT", "request deadline exceeded"))

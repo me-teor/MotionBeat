@@ -13,7 +13,7 @@
     python tools/mb_parse.py --binary capture.bin
     python tools/mb_parse.py --selftest          # 用合成帧自检解析器本身
 
-判据见 docs/02-测试用例.md TC-B04 / TC-B06。
+判据见 docs/testing/test-plan.md 中「IMU 采样率与帧完整性」一行。
 """
 
 import argparse

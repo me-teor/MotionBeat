@@ -95,11 +95,17 @@ async def _serve(args):
     config = BridgeConfig.load(args.config)
     if args.port is not None:
         config = replace(config, tcp_port=args.port)
+    if args.gesture_service:
+        config = replace(config, gesture_service=args.gesture_service)
+    if args.gesture_coordinate_config:
+        config = replace(config, gesture_coordinate_config=args.gesture_coordinate_config)
     radio = SimulatedRadio(args.devices) if args.simulate else None
     scanner = DeviceScanner(scanner_factory=radio.scanner_factory) if radio else DeviceScanner()
     log = EventLog(config.log_path)
     manager = DeviceManager(config, scanner=scanner,
-                            client_factory=radio.client_factory if radio else None, log=log)
+                            client_factory=radio.client_factory if radio else None, log=log,
+                            gesture_service=config.gesture_service,
+                            gesture_coordinate_config=config.gesture_coordinate_config)
     server = BridgeServer(config, manager=manager, radio=radio)
     try:
         await server.start()
@@ -134,6 +140,8 @@ def main(argv=None) -> int:
     serve.add_argument("--simulate", action="store_true", help="use virtual watches, no Bluetooth required")
     serve.add_argument("--devices", type=_sample_hz, default=2, help="number of virtual watches")
     serve.add_argument("--duration", type=_positive, help="optional finite run duration in seconds")
+    serve.add_argument("--gesture-service", help="path to the C++ gesture_service binary (enables action.event)")
+    serve.add_argument("--gesture-coordinate-config", help="CoordinateConfig JSON passed to gesture_service")
     args = parser.parse_args(argv)
     try:
         if args.command == "serve":

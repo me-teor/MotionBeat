@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "songId": "03-pulse-auto",
+  "chartId": "03-pulse-auto-auto",
+  "title": "Pulse 自动谱面",
+  "audioFile": "music.wav",
+  "audioHash": "b506e4ca3e03a4c5e4142597467073d99dbd3fd22a79753e5e3feeab87874dd2",
+  "difficulty": "Normal · 自动生成",
+  "offsetMs": 0,
+  "notes": [
+    {
+      "noteId": "n001",
+      "timeMs": 1989,
+      "action": "DOWN",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n002",
+      "timeMs": 3994,
+      "action": "UP",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n003",
+      "timeMs": 5999,
+      "action": "LEFT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n004",
+      "timeMs": 7001,
+      "action": "RIGHT",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n005",
+      "timeMs": 8004,
+      "action": "DOWN",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n006",
+      "timeMs": 9006,
+      "action": "UP",
+      "durationMs": 0
+    },
+    {
+      "noteId": "n007",
+      "timeMs": 10009,
+      "action": "DOWN",
+      "durationMs": 0
+    }
+  ]
+}
