@@ -493,6 +493,11 @@ class DeviceManager:
             return
         key = r.device_id
         link = self._links.get(key)
+        if link is not None and not link.running:
+            # 子进程已经退出（崩溃、被信号杀掉、管道断开）：丢掉重建，
+            # 否则 feed() 会静默失败，表现为"有数据但永远没有手势"。
+            self._links.pop(key, None)
+            link = None
         if link is None:
             link = self._links[key] = self._make_link(r, data)
             asyncio.create_task(link.start())
