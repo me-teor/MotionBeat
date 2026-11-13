@@ -20,6 +20,9 @@
 #include "st_lsm6dsl_sensor_v1.h"
 #include "mb_ble.h"
 #include "mb_proto.h"
+#include "mb_display.h"
+#include "mb_fx.h"
+#include "mb_audio.h"
 
 /* ------------------------------------------------------------------ */
 /* 可配置项                                                            */
@@ -41,6 +44,10 @@
 
 /* 连续读取失败多少次后判定传感器异常并上报 */
 #define MB_FAIL_LIMIT       10
+
+/* 开机跑一次四色轮播，确认面板通路（黑屏排查用）。
+   确认过之后改成 0，屏幕就只显示业务内容。 */
+#define MB_DISPLAY_BOOT_TEST 0
 
 /* ------------------------------------------------------------------ */
 /* 帧结构（24 字节，小端）                                             */
@@ -337,6 +344,21 @@ int main(void)
 
     mb_led_init();
     mb_led(MB_LED_BOOT);
+
+    /* 屏幕：失败不阻塞主链路，只打日志。 */
+    if (mb_display_init() == RT_EOK)
+    {
+#if MB_DISPLAY_BOOT_TEST
+        mb_display_selftest();
+#endif
+        mb_fx_init();
+    }
+    else
+    {
+        rt_kprintf("[MotionBeat] WARN: display unavailable, continuing headless\n");
+    }
+
+    mb_audio_init();
 
     if (mb_sensors_init() != RT_EOK)
     {

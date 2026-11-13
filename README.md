@@ -6,7 +6,7 @@
 
 | 目录 | 内容 | 负责人 |
 | --- | --- | --- |
-| `firmware/sf32lb52/` | 黄山派 SF32LB52 板端固件（IMU 采样、BLE GATT、协议编解码） | B |
+| `firmware/sf32lb52/` | 黄山派 SF32LB52 板端固件（IMU 采样、BLE GATT、协议编解码、屏幕动效与鼓点反馈） | B |
 | `pc-bridge/` | Python BLE 桥接、TCP 控制 API、多设备与时间同步、手势服务接入，以及交给 Unity 的 C# 客户端 | D |
 | `algorithms/` | 动作分割/识别/节奏评分的 C++ 实现与 Python 工具链（适配、标注、评测） | C |
 | `pc-game/` | Unity 2022.3 游戏工程（谱面、判定、UI） | A |
@@ -16,6 +16,27 @@
 
 协议以 [`pc-bridge/docs/protocol_v1.md`](pc-bridge/docs/protocol_v1.md) 为准；
 [`docs/protocol/ble-protocol.md`](docs/protocol/ble-protocol.md) 是指向它的索引。
+
+## 设备端反馈（屏幕 + 音效）
+
+板端收到 `FEEDBACK` 会同时做两件事：屏幕上一圈由中心向外扩散的圆环 + 中央连击数，
+喇叭里一声鼓点。判定仍是 PC 的权威，设备只做呈现。
+
+| 模块 | 作用 |
+| --- | --- |
+| `firmware/sf32lb52/src/mb_display.c` | CO5300 390×450 面板：open/POWERON、整屏 RGB565 帧缓冲（PSRAM）、一次提交 |
+| `firmware/sf32lb52/src/mb_fx.c` | 动效：三圈扩散环、中心脉冲、连击数（SF Compact Rounded 位图字形） |
+| `firmware/sf32lb52/src/mb_audio.c` | 鼓点：`drum_hit.wav` → C 数组，audcodec/audprc 常开流 + 静音垫底 |
+| `firmware/sf32lb52/src/mb_digits.h` | 由 `firmware/sf32lb52/tools/gen_digits.py` 生成的字形（4bpp alpha） |
+| `firmware/sf32lb52/src/mb_drum.h` | 由 `firmware/sf32lb52/tools/wav_to_c.py` 生成的 PCM |
+
+真机调试命令（串口 1 Mbaud 进 msh）：
+
+```
+mbfx 9 4      连打 4 次 PERFECT（0=MISS 1=GOOD 2=GREAT 3=PERFECT）
+mbaud 2       放两声鼓点
+mbfb 1 76     打一次命中并把当前帧缓冲降采样成 ASCII 打出来（查布局）
+```
 
 ## 快速开始
 
