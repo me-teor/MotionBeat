@@ -22,7 +22,6 @@
 #include "mb_ble.h"
 #include "mb_proto.h"
 #include "mb_fx.h"
-#include "mb_audio.h"
 
 #define MB_LOG(...) rt_kprintf("[MB-PROTO] " __VA_ARGS__)
 
@@ -589,9 +588,9 @@ static void handle_feedback(const mb_msg_t *m)
     g_ctx.cnt_feedback++;
     MB_LOG("FEEDBACK id=%d grade=%d score=%d\n", m->feedback_id, m->grade, m->score);
 
-    /* 屏幕动效 + 鼓点：方向/连击由设备侧维护，判分仍是 PC 的权威 */
+    /* 屏幕动效：连击由设备侧维护，判分仍是 PC 的权威。
+       音效已按产品决定移除（听感会盖掉音乐本身的节奏），需要时见 git 历史。 */
     mb_fx_on_feedback(m->grade, m->score);
-    mb_audio_play_drum();
 
     if (m->flags & MB_F_ACK_REQUIRED)
         send_ack(m->seq, MB_R_OK, 0, 1);

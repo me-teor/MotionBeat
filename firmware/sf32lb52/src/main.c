@@ -22,7 +22,6 @@
 #include "mb_proto.h"
 #include "mb_display.h"
 #include "mb_fx.h"
-#include "mb_audio.h"
 
 /* ------------------------------------------------------------------ */
 /* 可配置项                                                            */
@@ -357,8 +356,6 @@ int main(void)
     {
         rt_kprintf("[MotionBeat] WARN: display unavailable, continuing headless\n");
     }
-
-    mb_audio_init();
 
     if (mb_sensors_init() != RT_EOK)
     {
