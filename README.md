@@ -99,19 +99,53 @@ python -m unittest discover -s tools/beatmap -v
 - [谱面与 C5 对接契约](tools/beatmap/INTERFACE.md)
 - [验收计划](docs/testing/part-e-beatmap.md)
 
-自动谱面不等于已完成设备试玩或 Unity 联调。
+生成器要点：低于 80 BPM 自动翻倍（避免自相关锁在半速）；音符密度按逐拍 RMS 分档；
+不允许连续同向；手位曼哈顿距离限制在 2，便于体感输入识别。
+生成的谱面已用真实曲目在游戏内试玩过，但**趣味性与疲劳度仍需真人长时间试跳验证**。
+
+## 真机联调
+
+完整链路：手环 → BLE → 桥接 → `gesture_service`（C++ 识别） → `action.event` → 游戏判定。
+
+```bash
+# 1. 构建（含手势服务）
+cmake -S algorithms/cpp -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+
+# 2. 起桥接，启用识别
+cd pc-bridge
+python -m bridge serve --gesture-service ../build/gesture_service \
+  --gesture-coordinate-config ../algorithms/data/config/coord_wrist_left_real_hw.json
+
+# 3. 打开 pc-game，在场景的 AppBootstrap 上勾选 useBridgeInput（或用环境变量
+#    MOTIONBEAT_BRIDGE=127.0.0.1:17890 启动编辑器），按 Play，进对局
+```
+
+桥接会自己完成 `controller.attach` → 扫描/复用设备 → 按游戏状态下发快照；
+游戏侧只消费 `action.event`。每局开始时手势服务会重建，开局第一个动作可能丢失
+（重建有几百毫秒空窗）。
 
 ## 当前状态
 
-各模块单测均通过，真机链路（设备 → BLE → 桥接）已在板子上验证：
+真机链路已经端到端跑通：板子做动作 → 游戏出判定。但**识别准确率仍是主要短板**。
+
+### 已验证
 
 - 固件：`scons --board=sf32lb52-lchspi-ulp` 构建通过，`sftool` 烧录后回读与产物逐字节一致
 - BLE：广播、HELLO、CONFIG→ACK、STATUS 1 Hz、时间同步 quality=GOOD / RTT 30 ms
-- 数据流：50 Hz、零丢帧；手势服务在真机录制上产出 47 个事件
-- 游戏：EditMode 145/145、PlayMode 10/10（判定窗口 120/220/350）
+- 数据流：50 Hz、零丢帧
+- 手势服务：真机 12 秒对局内稳定产出 `action.event` 并驱动判定
+- 游戏：EditMode 146/146、PlayMode 10/10（判定窗口 120/220/350）
+- 谱面生成：四首真实 MP3 全部跑通；半速自动翻倍；密度跟随逐拍响度
+  （每 10 秒音符数与 RMS 相关系数 0.58）；禁止连续同向；手位曼哈顿距离 ≤2
 
-未完成：
+### 已知问题
 
-- 真机做动作驱动游戏出分：代码已通（`action.event` → `BridgeActionInput`），尚未在运行中的游戏里跑过完整一局
-- Windows 播放器构建：本机只装了 Mac 支持模块
-- 仓库自带的两首演示曲（`01-pulse`、`02-orbit`）由 `pc-game/Tools/Generate-DemoSongs.py` 按固定 BPM 机械摆拍生成，不是 `tools/beatmap` 的音频分析产物
+| 问题 | 现状 |
+|---|---|
+| 手势识别准确率 | 186 个带标签真机动作上 **73%**（上 85%、下 48%、左 67%、右 83%）。方向判据在“回位动作”上会整体翻转，导致同一方向一局全对、一局全反。测试集与详细分析在仓库外单独维护 |
+| 每局第一个动作 | 手势服务重建有几百毫秒空窗，可能丢失 |
+| 手势服务进程 | 异常断开后可能残留旧进程（已加存活检查与每局重建，仍有泄漏可能） |
+| Windows 播放器 | 本机只装了 Mac 支持模块，`BuildTarget.StandaloneWindows64` 无法构建 |
+| 验收记录 | `Docs/*-verification-summary.json` 的 `sourceSha256` 与当前代码不符，需要重新生成 |
+| 演示曲目 | 仓库自带的 `01-pulse`、`02-orbit` 由 `pc-game/Tools/Generate-DemoSongs.py` 按固定 BPM 机械摆拍，不是音频分析产物；`tools/beatmap` 生成的真实曲目示例见 `assets/beatmaps/examples/` |
