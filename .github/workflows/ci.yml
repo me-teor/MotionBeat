@@ -49,8 +49,9 @@ jobs:
           cmake -S algorithms/cpp -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build -j"$(nproc)" --target replay_tool
 
-      - name: C++ 单元测试
-        run: ctest --test-dir build --output-on-failure
+      # C++ 单元测试由上面的 cpp job 负责（那里构建全部目标）。
+      # 这里只构建 replay_tool 供 algorithms 测试调用；
+      # 曾经在这里跑 ctest，因为没有构建测试二进制，10 项全部 Not Run。
 
       - name: algorithms 测试
         env:
