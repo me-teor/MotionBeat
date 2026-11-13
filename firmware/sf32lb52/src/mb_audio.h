@@ -16,10 +16,11 @@
 /* 找到设备并配好参数（不启动播放）。失败只打日志，游戏继续。 */
 void mb_audio_init(void);
 
-/* 非阻塞：请求播一次鼓点。正在播时丢弃这次请求（312 ms 的样本不值得打断）。 */
+/* 非阻塞：请求播一次鼓点。正在播时从头重放（连击间隔可能小于 312 ms，
+   丢一声会显得漏拍）。 */
 void mb_audio_play_drum(void);
 
-/* 观测：已播次数 / 因忙丢弃次数 */
+/* 观测：播完的次数 / 因忙重放的次数 */
 rt_uint32_t mb_audio_played(void);
 rt_uint32_t mb_audio_dropped(void);
 

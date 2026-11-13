@@ -135,7 +135,8 @@ static void amp_off(void)
 /* ------------------------------------------------------------------ */
 
 static rt_bool_t g_playing;
-static int       g_off;          /* 当前鼓点喂到第几个采样 */
+static volatile rt_bool_t g_retrig;   /* 正在响的时候又来一次命中：从头再放 */
+static int       g_off;               /* 当前鼓点喂到第几个采样 */
 
 static void write_frame_chunk(int *off)
 {
@@ -177,6 +178,12 @@ static void audio_thread_entry(void *arg)
             g_playing = RT_TRUE;
             g_off = 0;
             amp_on();
+        }
+        else if (g_playing && g_retrig)
+        {
+            /* 连击很快时（间隔 < 312 ms）不丢这一声，直接从头再放 */
+            g_retrig = RT_FALSE;
+            g_off = 0;
         }
 
         write_frame_chunk(&g_off);
@@ -249,6 +256,8 @@ void mb_audio_play_drum(void)
 
     if (g_playing)
     {
+        /* 正在响：标记重放，不丢这一声 */
+        g_retrig = RT_TRUE;
         g_dropped++;
         return;
     }
