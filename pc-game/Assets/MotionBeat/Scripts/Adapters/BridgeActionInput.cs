@@ -31,6 +31,9 @@ namespace MotionBeat.Adapters
         private float nextRetryAt;
         private float nextHealthCheckAt;
         private long revision;
+        private long sentRound;          // 最近一次 state.snapshot 里用的 round_id
+        private int sentEpoch = 1;       // 同上的 play_epoch（固定 1）
+        private int feedbackSequence;
         private GameState lastState = (GameState)(-1);
         private string lastRound;
         private int lastPhase = -1;
@@ -193,6 +196,9 @@ namespace MotionBeat.Adapters
                     }
                 };
                 var response = await Connection.Client.RequestAsync("state.snapshot", request);
+                // FEEDBACK 要带同一套 (round_id, play_epoch)，否则设备按 STALE_CONTEXT 丢弃
+                sentRound = round;
+                sentEpoch = 1;
                 var applied = response?.result != null && response.result.applied;
                 var errors = response?.result?.errors;
                 if (!applied)
@@ -205,6 +211,33 @@ namespace MotionBeat.Adapters
             {
                 Debug.LogWarning("state.snapshot 失败: " + e.Message);
             }
+        }
+
+        /// <summary>
+        /// 把一次判定转成 device.feedback 发给设备（屏幕动效 + 鼓点）。
+        /// 判定本身不看返回值：反馈失败只影响观感，不能影响计分。
+        /// </summary>
+        public void SendFeedback(string grade, int points)
+        {
+            if (!ready || string.IsNullOrEmpty(DeviceId) || Connection == null || Connection.Client == null)
+                return;
+            var client = Connection.Client;
+            var request = new BridgeParameters
+            {
+                device_id = DeviceId,
+                round_id = sentRound,
+                play_epoch = sentEpoch,
+                feedback_id = (++feedbackSequence) & 0xFFFF,
+                grade = grade,
+                score = points
+            };
+            _ = SendFeedbackAsync(client, request);
+        }
+
+        private static async Task SendFeedbackAsync(MotionBeatClient client, BridgeParameters request)
+        {
+            try { await client.RequestAsync("device.feedback", request); }
+            catch (Exception e) { Debug.LogWarning("device.feedback 失败: " + e.Message); }
         }
 
         private static string BridgeStateName(GameState state)

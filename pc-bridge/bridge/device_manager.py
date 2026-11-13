@@ -429,6 +429,9 @@ class DeviceManager:
         if not r.ready or not r.state_applied or not r.target.stream:
             raise BleError("feedback target is not participating")
         await self._command(r, payload)
+        # 板端据此亮屏/发声；记一条便于对着设备日志排查
+        self.emit("device.feedback", {"device_id": identity, "feedback_id": payload.feedback_id,
+                                      "grade": int(payload.grade), "score": payload.score})
         return {"device_id": identity, "feedback_id": payload.feedback_id}
 
     async def _pump(self, r):

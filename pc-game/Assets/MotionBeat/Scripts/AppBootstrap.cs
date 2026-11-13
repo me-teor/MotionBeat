@@ -29,6 +29,7 @@ namespace MotionBeat.Runtime
         private ControlCommand lastCommand;
         private bool initialized;
         private int gestureSequence;
+        private BridgeActionInput bridgeInput;
         private readonly bool[,] virtualHeld = new bool[4, 2];
         [Header("桥接输入")]
         [SerializeField] private bool useBridgeInput = false;
@@ -56,6 +57,7 @@ namespace MotionBeat.Runtime
             connection.ConnectionError += message => Log("桥接连接失败: " + message);
             var input = go.AddComponent<BridgeActionInput>();
             input.Connection = connection;
+            bridgeInput = input;
             Log("桥接输入已启用: " + host + ":" + port);
         }
 
@@ -185,6 +187,8 @@ namespace MotionBeat.Runtime
                 {
                     Rhythm=new RhythmSession(Songs.Chart,Flow.RoundId,Flow.PhaseId,Flow.Snapshot().Participants,
                         new ProposalScoringPolicy(),new ScoreConfig("proposal-v2-hold"));
+                    // 每次判定都回一次设备反馈（屏幕光斑 + 鼓点），连击由设备自己数
+                    Rhythm.Judged+=OnJudged;
                     ClearVirtualHolds();
                     Music.Play(Songs.Clip);
                 }
@@ -198,6 +202,20 @@ namespace MotionBeat.Runtime
             }
             if(t.To==GameState.Lobby || t.To==GameState.Idle) { Music.Reset(); Rhythm=null; ClearVirtualHolds(); }
             Log(t.From+" → "+t.To+" / "+t.Reason);
+        }
+        // 判定 → 设备反馈。桥接侧的 device.feedback 只负责转发，判定与计分不受影响。
+        private void OnJudged(JudgmentResult judgment)
+        {
+            if(bridgeInput==null||judgment==null) return;
+            string grade;
+            switch(judgment.Grade)
+            {
+                case Grade.Perfect: grade="PERFECT"; break;
+                case Grade.Great: grade="GREAT"; break;
+                case Grade.Good: grade="GOOD"; break;
+                default: grade="MISS"; break;
+            }
+            bridgeInput.SendFeedback(grade,judgment.ScoreDelta);
         }
         private void OnSessionChanged(SessionSnapshot snapshot) { Rhythm?.ApplyParticipants(snapshot.Participants); Updated?.Invoke(); }
         private void Log(string message)
