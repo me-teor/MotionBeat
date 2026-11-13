@@ -29,6 +29,7 @@ namespace MotionBeat.Adapters
         private bool attached;
         private bool ready;
         private float nextRetryAt;
+        private float nextHealthCheckAt;
         private long revision;
         private GameState lastState = (GameState)(-1);
         private string lastRound;
@@ -46,7 +47,17 @@ namespace MotionBeat.Adapters
             }
             if (AutoDrive && !initializing && !ready && Time.realtimeSinceStartup >= nextRetryAt)
             { initializing = true; _ = SetupAsync(); }
-            if (ready) SyncState();
+            if (ready)
+            {
+                SyncState();
+                // 设备掉线后桥接会把连接释放，但适配器不知道；定期确认设备还在，
+                // 不在了就退回未就绪状态，重新走扫描/接入。
+                if (Time.realtimeSinceStartup >= nextHealthCheckAt)
+                {
+                    nextHealthCheckAt = Time.realtimeSinceStartup + 5f;
+                    _ = CheckDeviceAsync();
+                }
+            }
         }
 
         private void OnDestroy()
@@ -123,6 +134,26 @@ namespace MotionBeat.Adapters
                 Debug.LogWarning("桥接自动接入失败: " + e.Message);
                 initializing = false;
                 nextRetryAt = Time.realtimeSinceStartup + 2f;
+            }
+        }
+
+        private async Task CheckDeviceAsync()
+        {
+            try
+            {
+                var listed = await Connection.Client.RequestAsync("device.list", new BridgeParameters());
+                var devices = listed?.result?.devices;
+                if (devices == null || devices.Length == 0)
+                {
+                    Debug.LogWarning("设备已断开，重新扫描接入");
+                    ready = false; attached = false; DeviceId = null;
+                    nextRetryAt = Time.realtimeSinceStartup + 1f;
+                }
+            }
+            catch (Exception)
+            {
+                ready = false; attached = false;
+                nextRetryAt = Time.realtimeSinceStartup + 1f;
             }
         }
 

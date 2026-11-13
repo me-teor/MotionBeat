@@ -496,8 +496,11 @@ class DeviceManager:
         link = self._links.get(key)
         # 每局开始时重建手势服务：上一局结束时数据是突然停的，
         # 分割器可能停在 Active 出不来，之后有数据也不再产段。
+        # 局号或连接代次变化都要重建：同一局内设备重连后，
+        # 旧进程的 device_ms 与新数据对不上，分割器会一直卡住。
         round_seen = self._links_round.get(key)
-        if link is not None and round_seen != (r.target.round_id, r.target.play_epoch):
+        current = (r.target.round_id, r.target.play_epoch, r.generation)
+        if link is not None and round_seen != current:
             self._links.pop(key, None)
             asyncio.create_task(link.close())
             link = None
@@ -508,7 +511,7 @@ class DeviceManager:
             link = None
         if link is None:
             link = self._links[key] = self._make_link(r, data)
-            self._links_round[key] = (r.target.round_id, r.target.play_epoch)
+            self._links_round[key] = current
             asyncio.create_task(link.start())
         link.context = {"device_id": data["device_id"], "player_id": data.get("player_id", 0),
                         "round_id": r.target.round_id, "play_epoch": r.target.play_epoch}
