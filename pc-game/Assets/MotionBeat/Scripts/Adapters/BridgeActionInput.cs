@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using MotionBeat.Communication;
@@ -18,11 +19,14 @@ namespace MotionBeat.Adapters
         public MotionBeatConnection Connection;
         public bool AutoDrive = true;
         public int MaxPlayers = 4;
+        [Tooltip("同时接入几台手表（每台对应一个 player_id）")]
+        public int DeviceSlots = 2;
 
         public int Accepted { get; private set; }
         public int Rejected { get; private set; }
         public string LastAction { get; private set; }
-        public string DeviceId { get; private set; }
+        public string DeviceId { get; private set; }      // 第一台，兼容旧代码
+        public IReadOnlyList<string> DeviceIds => deviceIds;
 
         private MotionBeatClient subscribed;
         private bool initializing;
@@ -34,6 +38,7 @@ namespace MotionBeat.Adapters
         private long sentRound;          // 最近一次 state.snapshot 里用的 round_id
         private int sentEpoch = 1;       // 同上的 play_epoch（固定 1）
         private int feedbackSequence;
+        private readonly List<string> deviceIds = new List<string>();
         private GameState lastState = (GameState)(-1);
         private string lastRound;
         private int lastPhase = -1;
@@ -95,42 +100,61 @@ namespace MotionBeat.Adapters
                     }
                 }
 
+                int slots = Mathf.Clamp(DeviceSlots, 1, MaxPlayers);
+                var ids = new List<string>();
+
                 // 设备可能已经被桥接连上（此时它不再广播），先复用现有连接，
                 // 扫不到不代表没有设备。
                 var listed = await client.RequestAsync("device.list", new BridgeParameters());
                 var existing = listed?.result?.devices;
-                string discoveryId = null;
-                if (existing != null && existing.Length > 0)
+                if (existing != null)
                 {
-                    Debug.Log("复用桥接已连接的设备: " + existing[0].device_id);
-                    DeviceId = existing[0].device_id;
+                    foreach (var d in existing)
+                    {
+                        if (ids.Count >= slots) break;
+                        if (!string.IsNullOrEmpty(d.device_id) && !ids.Contains(d.device_id)) ids.Add(d.device_id);
+                    }
                 }
-                else
+
+                if (ids.Count < slots)
                 {
                     var scan = await client.RequestAsync("scan.start", new BridgeParameters { seconds = 3 });
                     var devices = scan?.result?.devices;
-                    if (devices == null || devices.Length == 0)
+                    if (devices != null)
                     {
-                        Debug.LogWarning("桥接自动接入：没有发现设备，2 秒后重试");
-                        initializing = false;
-                        nextRetryAt = Time.realtimeSinceStartup + 2f;
-                        return;
+                        foreach (var d in devices)
+                        {
+                            if (ids.Count >= slots) break;
+                            if (string.IsNullOrEmpty(d.device_id) || ids.Contains(d.device_id)) continue;
+                            if (string.IsNullOrEmpty(d.discovery_id)) continue;
+                            try
+                            {
+                                var connected = await client.RequestAsync("device.connect",
+                                    new BridgeParameters { discovery_id = d.discovery_id });
+                                var id = connected?.result?.device_id;
+                                if (!string.IsNullOrEmpty(id) && !ids.Contains(id)) ids.Add(id);
+                            }
+                            catch (Exception ex)
+                            {
+                                Debug.LogWarning("接入设备失败: " + d.device_id + " / " + ex.Message);
+                            }
+                        }
                     }
-                    discoveryId = devices[0].discovery_id;
                 }
-                var connected = string.IsNullOrEmpty(DeviceId)
-                    ? await client.RequestAsync("device.connect", new BridgeParameters { discovery_id = discoveryId })
-                    : null;
-                if (connected != null) DeviceId = connected.result?.device_id;
-                if (string.IsNullOrEmpty(DeviceId))
+
+                if (ids.Count == 0)
                 {
-                    Debug.LogWarning("桥接自动接入：device.connect 没有返回 device_id，2 秒后重试");
-                    initializing = false;
-                    nextRetryAt = Time.realtimeSinceStartup + 2f;
+                    Debug.LogWarning("桥接自动接入：没有发现设备，2 秒后重试");
+                    initializing = false; nextRetryAt = Time.realtimeSinceStartup + 2f;
                     return;
                 }
+
+                deviceIds.Clear();
+                deviceIds.AddRange(ids);
+                DeviceId = deviceIds[0];
                 ready = true;
-                Debug.Log("桥接自动接入完成: " + DeviceId);
+                Debug.Log("桥接自动接入完成: " + string.Join(", ", deviceIds));
+                AppBootstrap.Instance?.OnBridgeDevices(deviceIds);
             }
             catch (Exception e)
             {
@@ -146,10 +170,20 @@ namespace MotionBeat.Adapters
             {
                 var listed = await Connection.Client.RequestAsync("device.list", new BridgeParameters());
                 var devices = listed?.result?.devices;
-                if (devices == null || devices.Length == 0)
+                bool all = devices != null;
+                if (all)
+                {
+                    foreach (var id in deviceIds)
+                    {
+                        bool found = false;
+                        foreach (var d in devices) if (d.device_id == id) { found = true; break; }
+                        if (!found) { all = false; break; }
+                    }
+                }
+                if (!all)
                 {
                     Debug.LogWarning("设备已断开，重新扫描接入");
-                    ready = false; attached = false; DeviceId = null;
+                    ready = false; attached = false; deviceIds.Clear(); DeviceId = null;
                     nextRetryAt = Time.realtimeSinceStartup + 1f;
                 }
             }
@@ -189,11 +223,7 @@ namespace MotionBeat.Adapters
                     // "stale snapshot revision"；用毫秒时间戳保证单调递增。
                     revision = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                     game = new GameSnapshot { state = wireState, round_id = round, play_epoch = 1 },
-                    players = new[]
-                    {
-                        new MotionBeat.Communication.PlayerSnapshot { device_id = DeviceId, player_id = 1, joined = true,
-                                             participation = participation }
-                    }
+                    players = Players(participation)
                 };
                 var response = await Connection.Client.RequestAsync("state.snapshot", request);
                 // FEEDBACK 要带同一套 (round_id, play_epoch)，否则设备按 STALE_CONTEXT 丢弃
@@ -217,14 +247,15 @@ namespace MotionBeat.Adapters
         /// 把一次判定转成 device.feedback 发给设备（屏幕动效 + 鼓点）。
         /// 判定本身不看返回值：反馈失败只影响观感，不能影响计分。
         /// </summary>
-        public void SendFeedback(string grade, int points)
+        public void SendFeedback(string playerId, string grade, int points)
         {
-            if (!ready || string.IsNullOrEmpty(DeviceId) || Connection == null || Connection.Client == null)
-                return;
+            if (!ready || Connection == null || Connection.Client == null) return;
+            int index = PlayerIndex(playerId);
+            if (index < 0 || index >= deviceIds.Count) return;
             var client = Connection.Client;
             var request = new BridgeParameters
             {
-                device_id = DeviceId,
+                device_id = deviceIds[index],
                 round_id = sentRound,
                 play_epoch = sentEpoch,
                 feedback_id = (++feedbackSequence) & 0xFFFF,
@@ -238,6 +269,22 @@ namespace MotionBeat.Adapters
         {
             try { await client.RequestAsync("device.feedback", request); }
             catch (Exception e) { Debug.LogWarning("device.feedback 失败: " + e.Message); }
+        }
+
+        private MotionBeat.Communication.PlayerSnapshot[] Players(string participation)
+        {
+            var list = new MotionBeat.Communication.PlayerSnapshot[deviceIds.Count];
+            for (int i = 0; i < deviceIds.Count; i++)
+                list[i] = new MotionBeat.Communication.PlayerSnapshot
+                { device_id = deviceIds[i], player_id = i + 1, joined = true, participation = participation };
+            return list;
+        }
+
+        // "P2" -> 1（deviceIds 下标）
+        private static int PlayerIndex(string playerId)
+        {
+            if (string.IsNullOrEmpty(playerId) || playerId.Length < 2 || playerId[0] != 'P') return -1;
+            return int.TryParse(playerId.Substring(1), out var n) ? n - 1 : -1;
         }
 
         private static string BridgeStateName(GameState state)

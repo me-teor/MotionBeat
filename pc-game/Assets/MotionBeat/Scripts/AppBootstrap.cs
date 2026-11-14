@@ -203,6 +203,20 @@ namespace MotionBeat.Runtime
             if(t.To==GameState.Lobby || t.To==GameState.Idle) { Music.Reset(); Rhythm=null; ClearVirtualHolds(); }
             Log(t.From+" → "+t.To+" / "+t.Reason);
         }
+        // 桥接接入了哪几台手表，就让房间里对应几个玩家（P1、P2……），
+        // 这样快照里的 players 才有真实的 device_id，桥接才能按玩家分设备推状态。
+        public void OnBridgeDevices(IReadOnlyList<string> deviceIds)
+        {
+            if(deviceIds==null) return;
+            for(int i=0;i<deviceIds.Count;i++)
+            {
+                var p=Room.Join(deviceIds[i],"玩家 "+(i+1));
+                if(p==null) Log("桥接设备 "+deviceIds[i]+" 未能加入房间（容量已满？）");
+                else Log("桥接设备 "+p.PlayerId+" ← "+deviceIds[i]);
+            }
+            Updated?.Invoke();
+        }
+
         // 判定 → 设备反馈。桥接侧的 device.feedback 只负责转发，判定与计分不受影响。
         private void OnJudged(JudgmentResult judgment)
         {
@@ -215,7 +229,7 @@ namespace MotionBeat.Runtime
                 case Grade.Good: grade="GOOD"; break;
                 default: grade="MISS"; break;
             }
-            bridgeInput.SendFeedback(grade,judgment.ScoreDelta);
+            bridgeInput.SendFeedback(judgment.PlayerId,grade,judgment.ScoreDelta);
         }
         private void OnSessionChanged(SessionSnapshot snapshot) { Rhythm?.ApplyParticipants(snapshot.Participants); Updated?.Invoke(); }
         private void Log(string message)
