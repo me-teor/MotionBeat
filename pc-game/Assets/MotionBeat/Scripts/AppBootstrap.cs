@@ -29,6 +29,7 @@ namespace MotionBeat.Runtime
         private ControlCommand lastCommand;
         private bool initialized;
         private int gestureSequence;
+        private BridgeActionInput bridgeInput;
         private readonly bool[,] virtualHeld = new bool[4, 2];
         [Header("桥接输入")]
         [SerializeField] private bool useBridgeInput = false;
@@ -56,6 +57,7 @@ namespace MotionBeat.Runtime
             connection.ConnectionError += message => Log("桥接连接失败: " + message);
             var input = go.AddComponent<BridgeActionInput>();
             input.Connection = connection;
+            bridgeInput = input;
             Log("桥接输入已启用: " + host + ":" + port);
         }
 
@@ -185,6 +187,8 @@ namespace MotionBeat.Runtime
                 {
                     Rhythm=new RhythmSession(Songs.Chart,Flow.RoundId,Flow.PhaseId,Flow.Snapshot().Participants,
                         new ProposalScoringPolicy(),new ScoreConfig("proposal-v2-hold"));
+                    // 每次判定都回一次设备反馈（屏幕光斑 + 鼓点），连击由设备自己数
+                    Rhythm.Judged+=OnJudged;
                     ClearVirtualHolds();
                     Music.Play(Songs.Clip);
                 }
@@ -198,6 +202,34 @@ namespace MotionBeat.Runtime
             }
             if(t.To==GameState.Lobby || t.To==GameState.Idle) { Music.Reset(); Rhythm=null; ClearVirtualHolds(); }
             Log(t.From+" → "+t.To+" / "+t.Reason);
+        }
+        // 桥接接入了哪几台手表，就让房间里对应几个玩家（P1、P2……），
+        // 这样快照里的 players 才有真实的 device_id，桥接才能按玩家分设备推状态。
+        public void OnBridgeDevices(IReadOnlyList<string> deviceIds)
+        {
+            if(deviceIds==null) return;
+            for(int i=0;i<deviceIds.Count;i++)
+            {
+                var p=Room.Join(deviceIds[i],"玩家 "+(i+1));
+                if(p==null) Log("桥接设备 "+deviceIds[i]+" 未能加入房间（容量已满？）");
+                else Log("桥接设备 "+p.PlayerId+" ← "+deviceIds[i]);
+            }
+            Updated?.Invoke();
+        }
+
+        // 判定 → 设备反馈。桥接侧的 device.feedback 只负责转发，判定与计分不受影响。
+        private void OnJudged(JudgmentResult judgment)
+        {
+            if(bridgeInput==null||judgment==null) return;
+            string grade;
+            switch(judgment.Grade)
+            {
+                case Grade.Perfect: grade="PERFECT"; break;
+                case Grade.Great: grade="GREAT"; break;
+                case Grade.Good: grade="GOOD"; break;
+                default: grade="MISS"; break;
+            }
+            bridgeInput.SendFeedback(judgment.PlayerId,grade,judgment.ScoreDelta);
         }
         private void OnSessionChanged(SessionSnapshot snapshot) { Rhythm?.ApplyParticipants(snapshot.Participants); Updated?.Invoke(); }
         private void Log(string message)

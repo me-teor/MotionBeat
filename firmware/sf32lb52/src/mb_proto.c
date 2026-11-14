@@ -21,6 +21,7 @@
 
 #include "mb_ble.h"
 #include "mb_proto.h"
+#include "mb_fx.h"
 
 #define MB_LOG(...) rt_kprintf("[MB-PROTO] " __VA_ARGS__)
 
@@ -531,6 +532,10 @@ static void handle_set_state(const mb_msg_t *m)
         return;
     }
 
+    rt_uint32_t prev_round = g_ctx.round_id;
+    rt_uint16_t prev_epoch = g_ctx.play_epoch;
+    rt_uint8_t  prev_state = g_ctx.state;
+
     g_ctx.round_id   = m->round_id;
     g_ctx.play_epoch = m->play_epoch;
     g_ctx.state      = m->state;
@@ -540,6 +545,12 @@ static void handle_set_state(const mb_msg_t *m)
 
     MB_LOG("SET_STATE round=%d epoch=%d state=%d stream=%d player=%d\n",
            m->round_id, m->play_epoch, m->state, m->stream, m->player_id);
+
+    /* 新的一局（round/epoch 变了，或从非 PLAYING 进入 PLAYING）：清零连击 */
+    if (m->state == MB_ST_PLAYING &&
+        (prev_round != m->round_id || prev_epoch != m->play_epoch ||
+         prev_state != MB_ST_PLAYING))
+        mb_fx_on_round_start();
 
     if (m->flags & MB_F_ACK_REQUIRED)
         send_ack(m->seq, MB_R_OK, 0, 1);
@@ -576,6 +587,10 @@ static void handle_feedback(const mb_msg_t *m)
        等 A 定了反馈形态再接。 */
     g_ctx.cnt_feedback++;
     MB_LOG("FEEDBACK id=%d grade=%d score=%d\n", m->feedback_id, m->grade, m->score);
+
+    /* 屏幕动效：连击由设备侧维护，判分仍是 PC 的权威。
+       音效已按产品决定移除（听感会盖掉音乐本身的节奏），需要时见 git 历史。 */
+    mb_fx_on_feedback(m->grade, m->score);
 
     if (m->flags & MB_F_ACK_REQUIRED)
         send_ack(m->seq, MB_R_OK, 0, 1);

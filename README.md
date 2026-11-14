@@ -6,7 +6,7 @@
 
 | 目录 | 内容 | 负责人 |
 | --- | --- | --- |
-| `firmware/sf32lb52/` | 黄山派 SF32LB52 板端固件（IMU 采样、BLE GATT、协议编解码） | B |
+| `firmware/sf32lb52/` | 黄山派 SF32LB52 板端固件（IMU 采样、BLE GATT、协议编解码、屏幕动效） | B |
 | `pc-bridge/` | Python BLE 桥接、TCP 控制 API、多设备与时间同步、手势服务接入，以及交给 Unity 的 C# 客户端 | D |
 | `algorithms/` | 动作分割/识别/节奏评分的 C++ 实现与 Python 工具链（适配、标注、评测） | C |
 | `pc-game/` | Unity 2022.3 游戏工程（谱面、判定、UI） | A |
@@ -16,6 +16,29 @@
 
 协议以 [`pc-bridge/docs/protocol_v1.md`](pc-bridge/docs/protocol_v1.md) 为准；
 [`docs/protocol/ble-protocol.md`](docs/protocol/ble-protocol.md) 是指向它的索引。
+
+## 设备端反馈（屏幕）
+
+板端收到 `FEEDBACK` 会在屏幕上给反馈：由中心向外扩散的圆环 + 中央连击数。
+判定仍是 PC 的权威，设备只做呈现。
+
+| 模块 | 作用 |
+| --- | --- |
+| `firmware/sf32lb52/src/mb_display.c` | CO5300 390×450 面板：open/POWERON、整屏 RGB565 帧缓冲（PSRAM）、一次提交 |
+| `firmware/sf32lb52/src/mb_fx.c` | 动效：三圈扩散环、中心脉冲、连击数（SF Compact Rounded 位图字形） |
+| `firmware/sf32lb52/src/mb_digits.h` | 由 `firmware/sf32lb52/tools/gen_digits.py` 生成的字形（4bpp alpha） |
+
+**多台手表**：`BridgeActionInput.DeviceSlots`（默认 2）决定同时接几台。桥接接进来几台，
+房间就自动 `Join` 几个玩家（P1、P2…），每台对应一个 `player_id`；判定反馈按
+`JudgmentResult.PlayerId` 发到对应那块表。开局前**每个玩家都要点准备**（流程要求
+「所有已连接玩家需要准备」）。
+
+真机调试命令（串口 1 Mbaud 进 msh）：
+
+```
+mbfx 9 4      连打 4 次 PERFECT（0=MISS 1=GOOD 2=GREAT 3=PERFECT）
+mbfb 1 76     打一次命中并把当前帧缓冲降采样成 ASCII 打出来（查布局）
+```
 
 ## 快速开始
 
