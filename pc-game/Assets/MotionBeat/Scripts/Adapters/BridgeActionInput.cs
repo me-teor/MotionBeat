@@ -125,8 +125,10 @@ namespace MotionBeat.Adapters
                         foreach (var d in devices)
                         {
                             if (ids.Count >= slots) break;
-                            if (string.IsNullOrEmpty(d.device_id) || ids.Contains(d.device_id)) continue;
+                            // 扫描结果只有 discovery_id（连上之后才有 device_id），
+                            // 所以这里不能按 device_id 过滤。
                             if (string.IsNullOrEmpty(d.discovery_id)) continue;
+                            if (!string.IsNullOrEmpty(d.device_id) && ids.Contains(d.device_id)) continue;
                             try
                             {
                                 var connected = await client.RequestAsync("device.connect",
