@@ -28,6 +28,11 @@
 | `firmware/sf32lb52/src/mb_fx.c` | 动效：三圈扩散环、中心脉冲、连击数（SF Compact Rounded 位图字形） |
 | `firmware/sf32lb52/src/mb_digits.h` | 由 `firmware/sf32lb52/tools/gen_digits.py` 生成的字形（4bpp alpha） |
 
+**多台手表**：`BridgeActionInput.DeviceSlots`（默认 2）决定同时接几台。桥接接进来几台，
+房间就自动 `Join` 几个玩家（P1、P2…），每台对应一个 `player_id`；判定反馈按
+`JudgmentResult.PlayerId` 发到对应那块表。开局前**每个玩家都要点准备**（流程要求
+「所有已连接玩家需要准备」）。
+
 真机调试命令（串口 1 Mbaud 进 msh）：
 
 ```
