@@ -31,6 +31,12 @@ firmware/sf32lb52/project/.sconsign.dblite
 *.map
 *.bin
 *.hex
+*.o
+*.obj
+*.exe
+*.a
+*.so
+*.dll
 
 # Environment and secrets
 .env

@@ -22,6 +22,8 @@
 #include "mb_proto.h"
 #include "mb_display.h"
 #include "mb_fx.h"
+#include "gesture_rt.h"
+#include "gesture_state_machine.h"
 
 /* ------------------------------------------------------------------ */
 /* 可配置项                                                            */
@@ -47,6 +49,11 @@
 /* 开机跑一次四色轮播，确认面板通路（黑屏排查用）。
    确认过之后改成 0，屏幕就只显示业务内容。 */
 #define MB_DISPLAY_BOOT_TEST 0
+
+/* 手势识别：采样间隔超过此值（ms）则窗口失效，需重新收集 73 个连续样本 */
+#define MB_GESTURE_MAX_GAP_MS    50
+/* 诊断汇总周期：每 N 帧打印一次统计，避免影响采样时序 */
+#define MB_GESTURE_DIAG_PERIOD   1000
 
 /* ------------------------------------------------------------------ */
 /* 帧结构（24 字节，小端）                                             */
@@ -86,6 +93,14 @@ static rt_device_t g_acc_dev = RT_NULL;
 static rt_device_t g_gyro_dev = RT_NULL;
 static rt_uint16_t g_seq = 0;
 static rt_uint32_t g_tick_ms = 0;   /* 本帧时间戳，由采集处写入 */
+
+/* 手势识别上下文和最新结果 */
+static mb_gesture_rt_ctx_t g_gesture_ctx;
+static mb_gesture_result_t g_gesture_result;
+static int g_gesture_have_result = 0;
+
+/* 手势动作状态机上下文 */
+static mb_gesture_sm_ctx_t g_gesture_sm_ctx;
 
 /* ------------------------------------------------------------------ */
 /* CRC-16/CCITT-FALSE：poly 0x1021, init 0xFFFF, 不反射, 不异或输出     */
@@ -141,6 +156,14 @@ static rt_uint32_t mb_now_ms(void)
     if (hz == 1000)
         return (rt_uint32_t)tick;
     return (rt_uint32_t)((rt_uint64_t)tick * 1000u / hz);
+}
+
+/* 手势推理耗时计时：基于 rt_tick_get 折算微秒 */
+static uint32_t mb_gesture_tick_us_fw(void)
+{
+    rt_tick_t tick = rt_tick_get();
+    rt_uint32_t hz = RT_TICK_PER_SECOND;
+    return (uint32_t)((rt_uint64_t)tick * 1000000u / hz);
 }
 
 /* ------------------------------------------------------------------ */
@@ -368,6 +391,27 @@ int main(void)
     rt_kprintf("[MotionBeat] SENSOR INIT PASS\n");
     mb_led(MB_LED_OK);
 
+    /* 手势识别初始化：使用固件计时函数，采样间隔超 50ms 则窗口失效 */
+    {
+        mb_gesture_rt_config_t gcfg;
+        mb_gesture_rt_default_config(&gcfg);
+        gcfg.max_gap_ms  = MB_GESTURE_MAX_GAP_MS;
+        gcfg.tick_us_fn  = mb_gesture_tick_us_fw;
+        mb_gesture_rt_init(&g_gesture_ctx, &gcfg);
+        rt_kprintf("[Gesture] init: max_gap=%u ms, window=%d, hz=%.2f\n",
+                   gcfg.max_gap_ms, MB_GESTURE_WINDOW_SIZE, gcfg.sample_hz);
+    }
+
+    /* 手势动作状态机初始化：默认参数 arm=300 confirm=150 release=200 cooldown=300 */
+    {
+        mb_gesture_sm_config_t sm_cfg;
+        mb_gesture_sm_default_config(&sm_cfg);
+        mb_gesture_sm_init(&g_gesture_sm_ctx, &sm_cfg);
+        rt_kprintf("[GestureSM] init: arm=%u confirm=%u release=%u cooldown=%u ms\n",
+                   sm_cfg.arm_duration_ms, sm_cfg.confirm_duration_ms,
+                   sm_cfg.release_duration_ms, sm_cfg.cooldown_ms);
+    }
+
     /* BLE 传输层：广播 + GATT 服务。服务注册与广播在协议栈初始完成后
        由 mb_ble 自己触发，这里只负责把模块拉起来。 */
     mb_ble_init();
@@ -404,6 +448,115 @@ int main(void)
                                   frame.gx, frame.gy, frame.gz);
 
             mb_emit(&frame);
+
+            /* 手势识别：推送原始 IMU 样本（mg / 0.1dps），轮询推理结果 */
+            mb_gesture_rt_push_raw(&g_gesture_ctx, frame.t_ms,
+                                   frame.ax, frame.ay, frame.az,
+                                   frame.gx, frame.gy, frame.gz);
+            if (mb_gesture_rt_poll(&g_gesture_ctx, &g_gesture_result))
+            {
+                g_gesture_have_result = 1;
+
+                /* 推送推理结果到手势动作状态机。
+                   infer_ts_ms 用触发推理的最后一个样本时间戳。 */
+                mb_gesture_sm_update(&g_gesture_sm_ctx,
+                                     g_gesture_result.class_id,
+                                     g_gesture_result.confidence,
+                                     mb_gesture_rt_get_last_infer_ms(&g_gesture_ctx),
+                                     1);
+
+                /* 处理动作事件队列：peek → send → consume 模式。
+                   发送失败时保留队首事件，下次采样周期重试。
+                   不在 ACTION_EVENTS 模式时消费并日志输出。 */
+                mb_gesture_event_t sm_ev;
+                uint8_t ev_max = mb_gesture_sm_get_queue_count(&g_gesture_sm_ctx);
+                for (uint8_t ei = 0; ei < ev_max; ei++)
+                {
+                    if (!mb_gesture_sm_peek_event(&g_gesture_sm_ctx, &sm_ev))
+                        break;
+
+                    if (sm_ev.direction < 1 || sm_ev.direction > 4)
+                    {
+                        mb_gesture_sm_consume_event(&g_gesture_sm_ctx);
+                        continue;
+                    }
+
+                    if (mb_proto_action_streaming())
+                    {
+                        rt_uint8_t action = (rt_uint8_t)sm_ev.direction;
+                        rt_uint8_t conf = (rt_uint8_t)(sm_ev.confidence * 100.0f + 0.5f);
+                        if (conf > 100) conf = 100;
+                        rt_uint16_t event_id = (rt_uint16_t)(sm_ev.sequence & 0xFFFF);
+
+                        int r = mb_proto_send_action_event(
+                            sm_ev.event_timestamp_ms, event_id, action, conf);
+
+                        if (r == MB_BLE_OK)
+                            mb_gesture_sm_consume_event(&g_gesture_sm_ctx);
+                        else
+                            break;
+                    }
+                    else
+                    {
+                        static const char *sm_dir_names[] = {"NONE","UP","DOWN","LEFT","RIGHT"};
+                        const char *dname = sm_dir_names[sm_ev.direction];
+                        rt_kprintf("[GestureSM] EVENT: dir=%s seq=%u ts=%u conf=%.2f\n",
+                                   dname, sm_ev.sequence,
+                                   sm_ev.event_timestamp_ms, sm_ev.confidence);
+                        mb_gesture_sm_consume_event(&g_gesture_sm_ctx);
+                    }
+                }
+            }
+
+            /* 周期性诊断汇总：不影响采样时序 */
+            if (frames % MB_GESTURE_DIAG_PERIOD == 0)
+            {
+                mb_gesture_rt_diag_t gd;
+                mb_gesture_rt_get_diag(&g_gesture_ctx, &gd);
+                rt_kprintf("[Gesture] samples=%u inferences=%u "
+                           "NONE=%u UP=%u DOWN=%u LEFT=%u RIGHT=%u "
+                           "gaps=%u disc=%u lost=%u resets=%u "
+                           "infer_avg=%lluus max=%uus "
+                           "fill=%u valid=%u\n",
+                           gd.total_samples, gd.total_inferences,
+                           gd.pred_counts[0], gd.pred_counts[1],
+                           gd.pred_counts[2], gd.pred_counts[3],
+                           gd.pred_counts[4],
+                           gd.sample_gaps, gd.discontinuities,
+                           gd.estimated_lost_samples, gd.window_resets,
+                           (unsigned long long)gd.infer_total_us,
+                           gd.infer_max_us,
+                           gd.window_fill, gd.window_valid);
+
+                mb_gesture_sm_diag_t sm_diag;
+                mb_gesture_sm_get_diag(&g_gesture_sm_ctx, &sm_diag);
+                rt_kprintf("[GestureSM] state=%u trans=%u cand=%u confirm=%u "
+                           "cancel=%u release=%u cd_reject=%u dup=%u blocked=%u "
+                           "anomaly=%u invalid=%u q_ovf=%u q_cnt=%u "
+                           "ev[UP=%u DOWN=%u LEFT=%u RIGHT=%u]\n",
+                           (unsigned)mb_gesture_sm_get_state(&g_gesture_sm_ctx),
+                           sm_diag.state_transitions, sm_diag.candidate_count,
+                           sm_diag.confirmed_count, sm_diag.cancelled_count,
+                           sm_diag.release_count, sm_diag.cooldown_rejects,
+                           sm_diag.duplicate_blocks, sm_diag.blocked_directions,
+                           sm_diag.time_anomalies, sm_diag.invalid_predictions,
+                           sm_diag.queue_overflows,
+                           (unsigned)mb_gesture_sm_get_queue_count(&g_gesture_sm_ctx),
+                           sm_diag.event_counts[0], sm_diag.event_counts[1],
+                           sm_diag.event_counts[2], sm_diag.event_counts[3]);
+
+                mb_proto_diag_t pd;
+                mb_proto_get_diag(&pd);
+                rt_kprintf("[BLE] conn=%d sub=%d mode=%u state=%u stream=%u "
+                           "sent=%u busy=%u "
+                           "act_try=%u ok=%u fail=%u no_link=%u bad_dir=%u no_ctx=%u\n",
+                           mb_ble_connected(), mb_ble_subscribed(),
+                           (unsigned)pd.mode, (unsigned)pd.state, (unsigned)pd.stream,
+                           (unsigned)mb_ble_sent_cnt(), (unsigned)mb_ble_busy_cnt(),
+                           pd.cnt_action_try, pd.cnt_action_ok, pd.cnt_action_fail,
+                           pd.cnt_action_no_link, pd.cnt_action_bad_dir,
+                           pd.cnt_action_no_ctx);
+            }
         }
         else
         {

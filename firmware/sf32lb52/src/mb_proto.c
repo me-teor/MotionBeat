@@ -75,6 +75,8 @@ typedef struct
 
     rt_uint32_t cnt_imu, cnt_status, cnt_ack, cnt_sync, cnt_feedback;
     rt_uint32_t cnt_dup, cnt_reject, cnt_drop, cnt_busy;
+    rt_uint32_t cnt_action_try, cnt_action_ok, cnt_action_fail;
+    rt_uint32_t cnt_action_no_link, cnt_action_bad_dir, cnt_action_no_ctx;
 } mb_ctx_t;
 
 static mb_ctx_t g_ctx;
@@ -283,6 +285,77 @@ int mb_proto_send_imu(rt_uint32_t tick_ms,
     return MB_BLE_ERR_BUSY;
 }
 
+int mb_proto_send_action_event(rt_uint32_t event_timestamp_ms,
+                               rt_uint16_t event_id,
+                               rt_uint8_t action,
+                               rt_uint8_t confidence)
+{
+    rt_uint8_t f[MB_PROTO_FRAME_LEN];
+
+    if (action < 1 || action > 4)
+    {
+        g_ctx.cnt_action_bad_dir++;
+        return MB_BLE_ERR_PARAM;
+    }
+    if (confidence > 100)
+        confidence = 100;
+
+    if (!mb_proto_action_streaming())
+    {
+        g_ctx.cnt_action_no_link++;
+        return MB_BLE_ERR_STATE;
+    }
+
+    g_ctx.cnt_action_try++;
+
+    if (!seq_begin())
+    {
+        g_ctx.cnt_action_fail++;
+        return MB_BLE_ERR_BUSY;
+    }
+
+    /* tick_ms 用事件发生时刻，不是出队时刻 */
+    pack(f, MB_T_ACTION_EVENT, 0, g_ctx.tx_seq++, event_timestamp_ms);
+    put32(f + 8, g_ctx.round_id);
+    put16(f + 12, g_ctx.play_epoch);
+    put16(f + 14, event_id);
+    f[16] = action;
+    f[17] = confidence;
+    /* f[18..19] 预留，pack 已清零 */
+
+    if (tx(f) == MB_BLE_OK)
+    {
+        g_ctx.cnt_action_ok++;
+        seq_end();
+        return MB_BLE_OK;
+    }
+    g_ctx.cnt_action_fail++;
+    seq_end();
+    return MB_BLE_ERR_BUSY;
+}
+
+void mb_proto_get_game_context(rt_uint32_t *round_id,
+                               rt_uint16_t *play_epoch,
+                               rt_uint8_t *state,
+                               rt_uint8_t *stream)
+{
+    if (!seq_begin())
+    {
+        /* 拿不到锁：返回零值，调用方按无上下文处理 */
+        if (round_id)   *round_id = 0;
+        if (play_epoch) *play_epoch = 0;
+        if (state)      *state = 0;
+        if (stream)     *stream = 0;
+        g_ctx.cnt_action_no_ctx++;
+        return;
+    }
+    if (round_id)   *round_id = g_ctx.round_id;
+    if (play_epoch) *play_epoch = g_ctx.play_epoch;
+    if (state)      *state = g_ctx.state;
+    if (stream)     *stream = g_ctx.stream;
+    seq_end();
+}
+
 /* device_id 解析。
    规范：device_id 是 8 个原始字节，按原顺序显示为 16 位十六进制。
    板子没有别的稳定唯一标识（SDK 里没有芯片 UID 接口），取 BLE public
@@ -322,6 +395,27 @@ void mb_proto_build_hello(rt_uint8_t out[MB_PROTO_FRAME_LEN])
     pack(out, MB_T_HELLO, 0, 0, mb_proto_now_ms());
     memcpy(out + 8, g_device_id, 8);
     put32(out + 16, g_boot_id);
+}
+
+void mb_proto_get_diag(mb_proto_diag_t *out)
+{
+    int locked = seq_begin();
+    out->mode  = g_ctx.mode;
+    out->state = g_ctx.state;
+    out->stream = g_ctx.stream;
+    out->cnt_imu   = g_ctx.cnt_imu;
+    out->cnt_status = g_ctx.cnt_status;
+    out->cnt_ack   = g_ctx.cnt_ack;
+    out->cnt_dup   = g_ctx.cnt_dup;
+    out->cnt_drop  = g_ctx.cnt_drop;
+    out->cnt_action_try     = g_ctx.cnt_action_try;
+    out->cnt_action_ok      = g_ctx.cnt_action_ok;
+    out->cnt_action_fail    = g_ctx.cnt_action_fail;
+    out->cnt_action_no_link = g_ctx.cnt_action_no_link;
+    out->cnt_action_bad_dir = g_ctx.cnt_action_bad_dir;
+    out->cnt_action_no_ctx  = g_ctx.cnt_action_no_ctx;
+    if (locked)
+        seq_end();
 }
 
 /* ------------------------------------------------------------------ */
@@ -479,12 +573,7 @@ static void handle_config(const mb_msg_t *m)
 {
     rt_uint8_t result = MB_R_OK;
 
-    if (m->mode == MB_MODE_ACTION_EVENTS)
-    {
-        /* 动作识别在 PC 端（adr/0001），板端不产 ACTION_EVENT */
-        result = MB_R_UNSUPPORTED;
-    }
-    else if (m->sample_hz < MB_SAMPLE_HZ_MIN || m->sample_hz > MB_SAMPLE_HZ_MAX)
+    if (m->sample_hz < MB_SAMPLE_HZ_MIN || m->sample_hz > MB_SAMPLE_HZ_MAX)
     {
         result = MB_R_BAD_PAYLOAD;
     }
@@ -521,10 +610,28 @@ static void handle_config(const mb_msg_t *m)
 
 static void handle_set_state(const mb_msg_t *m)
 {
+    rt_uint32_t prev_round;
+    rt_uint16_t prev_epoch;
+    rt_uint8_t  prev_state;
+    int is_new_round = 0;
+
+    /* 上下文更新必须与 ACTION_EVENT/STATUS 的读取互斥，否则并发线程可能
+       读到新 round_id + 旧 play_epoch 的不一致快照（P1-1）。
+       锁内只做过期判断与字段赋值；send_ack/send_status/mb_fx 自取锁，
+       不能在本锁内调用（rt_mutex 非递归）。 */
+    if (!seq_begin())
+    {
+        MB_LOG("SET_STATE busy: seq_lock timeout\n");
+        if (m->flags & MB_F_ACK_REQUIRED)
+            send_ack(m->seq, MB_R_BUSY, 0, 1);
+        return;
+    }
+
     /* 过期上下文：epoch 小，或同 epoch 下 round 更小 */
     if (m->play_epoch < g_ctx.play_epoch ||
         (m->play_epoch == g_ctx.play_epoch && m->round_id < g_ctx.round_id))
     {
+        seq_end();
         MB_LOG("SET_STATE stale epoch=%d round=%d (cur epoch=%d round=%d)\n",
                m->play_epoch, m->round_id, g_ctx.play_epoch, g_ctx.round_id);
         if (m->flags & MB_F_ACK_REQUIRED)
@@ -532,9 +639,9 @@ static void handle_set_state(const mb_msg_t *m)
         return;
     }
 
-    rt_uint32_t prev_round = g_ctx.round_id;
-    rt_uint16_t prev_epoch = g_ctx.play_epoch;
-    rt_uint8_t  prev_state = g_ctx.state;
+    prev_round = g_ctx.round_id;
+    prev_epoch = g_ctx.play_epoch;
+    prev_state = g_ctx.state;
 
     g_ctx.round_id   = m->round_id;
     g_ctx.play_epoch = m->play_epoch;
@@ -543,13 +650,17 @@ static void handle_set_state(const mb_msg_t *m)
     g_ctx.player_id  = m->player_id;
     g_ctx.error      = 0;
 
-    MB_LOG("SET_STATE round=%d epoch=%d state=%d stream=%d player=%d\n",
-           m->round_id, m->play_epoch, m->state, m->stream, m->player_id);
-
-    /* 新的一局（round/epoch 变了，或从非 PLAYING 进入 PLAYING）：清零连击 */
     if (m->state == MB_ST_PLAYING &&
         (prev_round != m->round_id || prev_epoch != m->play_epoch ||
          prev_state != MB_ST_PLAYING))
+        is_new_round = 1;
+
+    seq_end();
+
+    MB_LOG("SET_STATE round=%d epoch=%d state=%d stream=%d player=%d\n",
+           m->round_id, m->play_epoch, m->state, m->stream, m->player_id);
+
+    if (is_new_round)
         mb_fx_on_round_start();
 
     if (m->flags & MB_F_ACK_REQUIRED)
@@ -706,6 +817,11 @@ int mb_proto_streaming(void)
     return (g_ctx.stream == 1 && g_ctx.mode == MB_MODE_RAW_IMU && mb_ble_subscribed());
 }
 
+int mb_proto_action_streaming(void)
+{
+    return (g_ctx.stream == 1 && g_ctx.mode == MB_MODE_ACTION_EVENTS && mb_ble_subscribed());
+}
+
 rt_uint16_t mb_proto_sample_period_ms(void)
 {
     return g_ctx.period_ms ? g_ctx.period_ms : (1000 / MB_SAMPLE_HZ_DEFAULT);
@@ -734,10 +850,21 @@ void mb_proto_on_rx(const rt_uint8_t *frame, rt_uint16_t len, rt_uint32_t t2_ms)
 
 void mb_proto_on_disconnect(void)
 {
-    MB_LOG("link down: imu=%u status=%u ack=%u sync=%u dup=%u reject=%u busy=%u\n",
+    MB_LOG("link down: imu=%u status=%u ack=%u sync=%u dup=%u reject=%u busy=%u "
+           "act_try=%u act_ok=%u act_fail=%u act_no_link=%u act_bad_dir=%u act_no_ctx=%u\n",
            g_ctx.cnt_imu, g_ctx.cnt_status, g_ctx.cnt_ack, g_ctx.cnt_sync,
-           g_ctx.cnt_dup, g_ctx.cnt_reject, g_ctx.cnt_busy);
-    ctx_reset(1);
+           g_ctx.cnt_dup, g_ctx.cnt_reject, g_ctx.cnt_busy,
+           g_ctx.cnt_action_try, g_ctx.cnt_action_ok, g_ctx.cnt_action_fail,
+           g_ctx.cnt_action_no_link, g_ctx.cnt_action_bad_dir, g_ctx.cnt_action_no_ctx);
+
+    /* ctx_reset 触及 round_id/play_epoch/tx_seq 等并发读字段，
+       加锁与发送侧互斥（P1-1 同类）。断连后必须重置，拿不到锁也尽力而为。 */
+    {
+        int locked = seq_begin();
+        ctx_reset(1);
+        if (locked)
+            seq_end();
+    }
 }
 
 void mb_proto_on_unsubscribe(void)
@@ -886,6 +1013,25 @@ int mb_proto_selftest(void)
     put16(f + 8, 0xBEEF); put32(f + 10, 0xDEADBEEFu);
     st_check("SYNC_REQ decode", parse_down(f, MB_PROTO_FRAME_LEN, &m) == MB_PARSE_OK &&
              m.sync_id == 0xBEEF && m.pc_t1 == 0xDEADBEEFu);
+
+    /* ACTION_EVENT 编码：round_id=0x01020304 play_epoch=0x0506 event_id=0x0708
+       action=3(LEFT) confidence=92 → 载荷 04030201 0605 0807 03 5c 0000
+       与 Python test_protocol.py 黄金帧向量逐字节一致 */
+    {
+        static const rt_uint8_t ae_golden[MB_PROTO_PAYLOAD_LEN] =
+            {0x04,0x03,0x02,0x01, 0x06,0x05, 0x08,0x07, 0x03, 0x5c, 0x00, 0x00};
+        pack(f, MB_T_ACTION_EVENT, 0, 42, 1000);
+        put32(f + 8, 0x01020304u);
+        put16(f + 12, 0x0506);
+        put16(f + 14, 0x0708);
+        f[16] = 3;   /* LEFT */
+        f[17] = 92;
+        st_check("ACTION_EVENT encode", bytes_eq(f + 8, ae_golden, MB_PROTO_PAYLOAD_LEN));
+        st_check("ACTION_EVENT type", (f[0] & 0x0F) == MB_T_ACTION_EVENT);
+        st_check("ACTION_EVENT flags", f[1] == 0);
+        st_check("ACTION_EVENT uplink-only",
+                 parse_down(f, MB_PROTO_FRAME_LEN, &m) == MB_PARSE_NOT_FOR_US);
+    }
 
     /* 长度、版本、标志位、类型 */
     pack(f, MB_T_SYNC_REQ, 0, 3, 7000);

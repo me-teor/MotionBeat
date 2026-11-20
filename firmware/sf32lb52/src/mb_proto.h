@@ -43,7 +43,7 @@
 /* CONFIG.mode */
 #define MB_MODE_STOPPED        0
 #define MB_MODE_RAW_IMU        1
-#define MB_MODE_ACTION_EVENTS  2   /* 识别在 PC 端，板端不支持，见 adr/0001 */
+#define MB_MODE_ACTION_EVENTS  2   /* 板端手势识别，发送 ACTION_EVENT */
 
 /* SET_STATE.state */
 #define MB_ST_LOBBY    0
@@ -75,10 +75,50 @@ int      mb_proto_send_imu(rt_uint32_t tick_ms,
                            rt_int16_t gx_dps10, rt_int16_t gy_dps10, rt_int16_t gz_dps10);
 
 int      mb_proto_streaming(void);
+int      mb_proto_action_streaming(void);
 rt_uint16_t mb_proto_sample_period_ms(void);
 rt_uint32_t mb_proto_now_ms(void);
 
+/* 采样线程调用：仅当 stream=1 且 mode=ACTION_EVENTS 才真的发。
+   event_timestamp_ms 是事件发生时刻（推理窗口末尾样本时间戳），
+   不是调用时刻。event_id 取自手势状态机 sequence 的低 16 位。
+   action 范围 1..4（UP/DOWN/LEFT/RIGHT），confidence 范围 0..100。
+   返回 MB_BLE_OK / MB_BLE_ERR_STATE / MB_BLE_ERR_BUSY / MB_BLE_ERR_PARAM。 */
+int      mb_proto_send_action_event(rt_uint32_t event_timestamp_ms,
+                                    rt_uint16_t event_id,
+                                    rt_uint8_t action,
+                                    rt_uint8_t confidence);
+
+/* 安全读取当前游戏上下文快照（round_id/play_epoch/state/stream）。
+   内部加 g_seq_lock，保证读到一致快照。
+   任一指针可为 NULL，表示不关心该字段。 */
+void     mb_proto_get_game_context(rt_uint32_t *round_id,
+                                   rt_uint16_t *play_epoch,
+                                   rt_uint8_t *state,
+                                   rt_uint8_t *stream);
+
 /* 供 mb_ble 的 INFO 特征读取：填一条完整 HELLO 帧（20 字节） */
 void     mb_proto_build_hello(rt_uint8_t out[MB_PROTO_FRAME_LEN]);
+
+/* 协议层诊断快照（S4 烧录前软件加固：BLE 计数器周期性可见） */
+typedef struct
+{
+    rt_uint8_t  mode;
+    rt_uint8_t  state;
+    rt_uint8_t  stream;
+    rt_uint32_t cnt_imu;
+    rt_uint32_t cnt_status;
+    rt_uint32_t cnt_ack;
+    rt_uint32_t cnt_dup;
+    rt_uint32_t cnt_drop;
+    rt_uint32_t cnt_action_try;
+    rt_uint32_t cnt_action_ok;
+    rt_uint32_t cnt_action_fail;
+    rt_uint32_t cnt_action_no_link;
+    rt_uint32_t cnt_action_bad_dir;
+    rt_uint32_t cnt_action_no_ctx;
+} mb_proto_diag_t;
+
+void mb_proto_get_diag(mb_proto_diag_t *out);
 
 #endif /* MB_PROTO_H */

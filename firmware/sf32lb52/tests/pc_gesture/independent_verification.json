@@ -1,0 +1,22 @@
+{
+  "windows_checked": 95,
+  "prediction_mismatches": 0,
+  "max_feature_abs_error": 0.0,
+  "max_feature_rel_error": 0.0,
+  "max_probability_abs_error": 1.0182215781640025e-07,
+  "per_class_prob_max_err": {
+    "NONE": 1.1920928910669204e-08,
+    "UP": 8.74201457889967e-08,
+    "DOWN": 8.626417691282029e-08,
+    "LEFT": 1.0182215781640025e-07,
+    "RIGHT": 9.202957151899227e-08
+  },
+  "feature_mismatch_count": 0,
+  "files_compared": {
+    "ported_model_c": "D:\\VC\\MotionBeat\\firmware\\sf32lb52\\src\\gesture_model.c",
+    "ported_features_c": "D:\\VC\\MotionBeat\\firmware\\sf32lb52\\src\\gesture_features.c",
+    "python_reference": "C:\\Users\\\u6d41\u661f\\AppData\\Local\\Temp\\tmp.GW8uL1Dan3\\MotionBeat_Gesture4_Model_v1\\train_gesture.py",
+    "sklearn_model": "C:\\Users\\\u6d41\u661f\\AppData\\Local\\Temp\\tmp.GW8uL1Dan3\\MotionBeat_Gesture4_Model_v1\\model\\gesture_rf.joblib"
+  },
+  "verdict": "PASS"
+}
