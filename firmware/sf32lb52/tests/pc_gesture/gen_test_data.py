@@ -2,13 +2,29 @@
 """Generate embedded test data header from the model package's raw IMU log."""
 import csv
 import io
+import os
 import sys
 from pathlib import Path
 
-MODEL_ROOT = Path(r"C:\Users\流星\AppData\Local\Temp\tmp.GW8uL1Dan3\MotionBeat_Gesture4_Model_v1")
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _SCRIPT_DIR.parents[3]
+
+MODEL_ROOT = os.environ.get("MOTIONBEAT_MODEL_ROOT")
+if MODEL_ROOT is None:
+    print("ERROR: Environment variable MOTIONBEAT_MODEL_ROOT is not set.",
+          file=sys.stderr)
+    print("       Point it to the MotionBeat_Gesture4_Model_v1 package root.",
+          file=sys.stderr)
+    sys.exit(1)
+MODEL_ROOT = Path(MODEL_ROOT)
+if not MODEL_ROOT.is_dir():
+    print(f"ERROR: MOTIONBEAT_MODEL_ROOT '{MODEL_ROOT}' does not exist.",
+          file=sys.stderr)
+    sys.exit(1)
+
 LOG_FILE = MODEL_ROOT / "data" / "raw" / "imu_20261017_201243(1).log"
 WINDOWS_CSV = MODEL_ROOT / "evaluation" / "training_windows.csv"
-OUTPUT_HEADER = Path(__file__).parent / "test_gesture_data.h"
+OUTPUT_HEADER = _SCRIPT_DIR / "test_gesture_data.h"
 
 WINDOW_SIZE = 73
 SAMPLE_HZ = 47.61905

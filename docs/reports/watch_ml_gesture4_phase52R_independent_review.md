@@ -355,7 +355,7 @@ sftool -p COM%input% -c SF32LB52 -m nor write_flash ^
 
 | 工具 | 状态 | 路径 |
 |------|------|------|
-| sftool.exe | ✅ 可用 | `C:\sifli_link\tools\sftool\0.2.5\sftool.exe` |
+| sftool.exe | ✅ 可用 | `${SIFLI_LINK}\tools\sftool\0.2.5\sftool.exe` |
 | JLink.exe (SEGGER) | ❌ 未安装 | 系统中 `jlink.exe` 是 Zulu JDK 的 Java 链接器，非 SEGGER J-Link Commander |
 
 ### 8.5 校验与擦除
