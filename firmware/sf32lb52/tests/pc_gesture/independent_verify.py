@@ -12,8 +12,22 @@ from pathlib import Path
 
 import numpy as np
 
-MODEL_ROOT = Path(r"C:\Users\流星\AppData\Local\Temp\tmp.GW8uL1Dan3\MotionBeat_Gesture4_Model_v1")
-PORTED_SRC = Path(r"D:\VC\MotionBeat\firmware\sf32lb52\src")
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_PROJECT_ROOT = _SCRIPT_DIR.parents[3]
+PORTED_SRC = _PROJECT_ROOT / "firmware" / "sf32lb52" / "src"
+
+MODEL_ROOT = os.environ.get("MOTIONBEAT_MODEL_ROOT")
+if MODEL_ROOT is None:
+    print("ERROR: Environment variable MOTIONBEAT_MODEL_ROOT is not set.",
+          file=sys.stderr)
+    print("       Point it to the MotionBeat_Gesture4_Model_v1 package root.",
+          file=sys.stderr)
+    sys.exit(1)
+MODEL_ROOT = Path(MODEL_ROOT)
+if not MODEL_ROOT.is_dir():
+    print(f"ERROR: MOTIONBEAT_MODEL_ROOT '{MODEL_ROOT}' does not exist.",
+          file=sys.stderr)
+    sys.exit(1)
 
 TRAIN_SCRIPT = MODEL_ROOT / "train_gesture.py"
 DATA_FILE = next((MODEL_ROOT / "data" / "raw").glob("*.log"))
@@ -192,7 +206,7 @@ with tempfile.TemporaryDirectory() as tmp:
         "verdict": "PASS" if (pred_mismatches == 0 and max_feat_abs_err < 1e-6 and max_prob_abs_err < 1e-5) else "FAIL",
     }
     print(f"\nVerdict: {result['verdict']}")
-    out_path = Path(r"D:\VC\MotionBeat\firmware\sf32lb52\tests\pc_gesture\independent_verification.json")
+    out_path = _SCRIPT_DIR / "independent_verification.json"
     out_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(f"Results saved to: {out_path}")
 

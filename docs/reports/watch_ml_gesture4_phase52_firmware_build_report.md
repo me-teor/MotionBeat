@@ -22,44 +22,44 @@
 
 | 工具 | 版本 | 路径 |
 |------|------|------|
-| SiFli-SDK | v2.5.1 | `D:\software\SiFiliSDK\SiFli-SDK\v2.5.1` |
-| Python | 3.13.15 | `C:\sifli_link\envs\default\...\python` |
+| SiFli-SDK | v2.5.1 | `${SDK_INSTALL_ROOT}\SiFli-SDK\v2.5.1` |
+| Python | 3.13.15 | `${SIFLI_LINK}\envs\default\...\python` |
 | SCons | 4.10.1 | 同上 Python 环境 `Scripts\scons.exe` |
-| ARM GCC | 14.2.1 | `C:\sifli_link\tools\arm-none-eabi-gcc\14.2.1\bin` |
+| ARM GCC | 14.2.1 | `${SIFLI_LINK}\tools\arm-none-eabi-gcc\14.2.1\bin` |
 | Board | sf32lb52-lcd_52d | CHIP=SF32LB52X, CORE=HCPU, LCD CO5300 |
 
 ### 2.2 中文路径问题与解决方案
 
-**问题**: SDK 工具链安装在 `C:\Users\流星\.sifli\` 路径下，中文字符 `流星` 导致 `arm-none-eabi-ld.exe` 无法找到 CRT 文件（`crti.o`/`crtbegin.o`/`crt0.o`），链接器报 `cannot find ... No such file or directory`。
+**问题**: SDK 工具链安装在 `${USER_HOME}\.sifli\` 路径下，用户名包含 Unicode 字符导致 `arm-none-eabi-ld.exe` 无法找到 CRT 文件（`crti.o`/`crtbegin.o`/`crt0.o`），链接器报 `cannot find ... No such file or directory`。
 
 **根因**: `ld.exe`（GNU binutils 2.43.1 Windows 版）在接收包含 Unicode 字符的完整路径参数时，路径编码被损坏，导致文件无法打开。`gcc.exe` 使用内部相对路径解析不受影响。
 
-**解决方案**: 用户手动创建目录 Junction `C:\sifli_link → C:\Users\流星\.sifli`，所有工具链路径统一使用 ASCII 路径 `C:\sifli_link\...`。
+**解决方案**: 用户手动创建目录 Junction `${SIFLI_LINK} → ${USER_HOME}\.sifli`，所有工具链路径统一使用 ASCII 路径 `${SIFLI_LINK}\...`。
 
 ### 2.3 环境变量
 
 ```
-SIFLI_SDK = D:\software\SiFliSDK\SiFli-SDK\v2.5.1  (保持不变，无中文)
-SIFLI_SDK_PATH = D:\software\SiFiliSDK\SiFli-SDK\v2.5.1
-RTT_EXEC_PATH = C:\sifli_link\tools\arm-none-eabi-gcc\14.2.1\bin  (ASCII)
+SIFLI_SDK = ${SDK_INSTALL_ROOT}\SiFli-SDK\v2.5.1  (保持不变，无中文)
+SIFLI_SDK_PATH = ${SDK_INSTALL_ROOT}\SiFli-SDK\v2.5.1
+RTT_EXEC_PATH = ${SIFLI_LINK}\tools\arm-none-eabi-gcc\14.2.1\bin  (ASCII)
 RTT_CC = gcc
-PYTHONPATH = D:\software\SiFiliSDK\SiFli-SDK\v2.5.1\tools\build
-CONAN_HOME = C:\sifli_link\envs\default\...\conan  (ASCII)
-ENV_ROOT = C:\sifli_link\envs\default\...\python  (ASCII)
-PKGS_DIR = C:\sifli_link\rt-pkg  (ASCII)
+PYTHONPATH = ${SDK_INSTALL_ROOT}\SiFli-SDK\v2.5.1\tools\build
+CONAN_HOME = ${SIFLI_LINK}\envs\default\...\conan  (ASCII)
+ENV_ROOT = ${SIFLI_LINK}\envs\default\...\python  (ASCII)
+PKGS_DIR = ${SIFLI_LINK}\rt-pkg  (ASCII)
 ```
 
 ### 2.4 GCC 路径验证
 
 ```
 -print-prog-name=ld:
-  C:/sifli_link/tools/arm-none-eabi-gcc/14.2.1/bin/../lib/gcc/arm-none-eabi/14.2.1/../../../../arm-none-eabi/bin/ld.exe
+  ${SIFLI_LINK}/tools/arm-none-eabi-gcc/14.2.1/bin/../lib/gcc/arm-none-eabi/14.2.1/../../../../arm-none-eabi/bin/ld.exe
 
 -print-file-name=crti.o (-mcpu=cortex-m33 -mthumb -mfloat-abi=hard):
-  C:/sifli_link/tools/arm-none-eabi-gcc/14.2.1/bin/../lib/gcc/arm-none-eabi/14.2.1/thumb/v8-m.main+fp/hard/crti.o
+  ${SIFLI_LINK}/tools/arm-none-eabi-gcc/14.2.1/bin/../lib/gcc/arm-none-eabi/14.2.1/thumb/v8-m.main+fp/hard/crti.o
 ```
 
-**验证结果**: 所有路径均使用 `C:/sifli_link/` 前缀，无中文字符 ✅
+**验证结果**: 所有路径均使用 `${SIFLI_LINK}/` 前缀，无中文字符 ✅
 
 ---
 
@@ -211,7 +211,7 @@ pytest pc-bridge/tests/test_protocol.py
 powershell -ExecutionPolicy Bypass -File "D:\VC\MotionBeat\firmware\sf32lb52\build_phase52_v4.ps1"
 ```
 
-前置条件: 目录 Junction `C:\sifli_link → C:\Users\流星\.sifli` 必须存在。
+前置条件: 目录 Junction `${SIFLI_LINK} → ${USER_HOME}\.sifli` 必须存在。
 
 ---
 
